@@ -2,11 +2,25 @@
 
 Three mods for Stardew Valley 1.6.15 on computers, tested on a Mac. Each one works on its own.
 
-| | Mod | What it does | Also needs |
-|---|---|---|---|
-| <img src="greenhouse-colors/colors.jpg" width="260" alt="Greenhouses in many colors"> | **[Greenhouse Colors](greenhouse-colors/)** | Paint each greenhouse any color at Robin's. | [Content Patcher](https://www.nexusmods.com/stardewvalley/mods/1915) |
-| <img src="automate-item-filter/menu.png" width="260" alt="The rules menu of a mini shipping bin"> | **[Automate Item Filter](automate-item-filter/)** | Choose what each mini shipping bin sells when it's connected to Automate. | [Automate](https://www.nexusmods.com/stardewvalley/mods/1063) |
-| <img src="mega-kegs/kegs.png" width="260" alt="A normal keg and the three bigger ones"> | **[Mega Kegs](mega-kegs/)** | Three bigger kegs that process 10, 100 or 999 items at once. | |
+## [Greenhouse Colors](greenhouse-colors/)
+
+Paint each greenhouse any color at Robin's. Needs
+[Content Patcher](https://www.nexusmods.com/stardewvalley/mods/1915).
+
+<img src="greenhouse-colors/colors.jpg" width="640" alt="Greenhouses in many colors">
+
+## [Automate Item Filter](automate-item-filter/)
+
+Choose what each mini shipping bin sells when it's connected to
+[Automate](https://www.nexusmods.com/stardewvalley/mods/1063). Everything else stays in the chests.
+
+<img src="automate-item-filter/menu.png" width="440" alt="The rules menu of a mini shipping bin">
+
+## [Mega Kegs](mega-kegs/)
+
+Three bigger kegs that process 10, 100 or 999 items at once, so you need fewer of them.
+
+<img src="mega-kegs/kegs.png" width="440" alt="A normal keg next to the three bigger ones">
 
 ## Install
 
