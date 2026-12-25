@@ -22,14 +22,19 @@ This picture also uses mods that recolor the scenery.
 
 1. Install [SMAPI](https://smapi.io) and
    [Content Patcher](https://www.nexusmods.com/stardewvalley/mods/1915) 2.8.0 or later.
-2. Download the zip from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases) and unzip
-   it into the game's `Mods` folder. From the source, copy `pack` there as `[CP] Greenhouse Colors`.
+2. Download `GreenhouseColors` from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases)
+   and unzip it into the game's `Mods` folder.
 
 In co-op, every player needs it to see the colors.
 
 Removing the pack is safe: greenhouses go back to the default look.
 
-## How it works
+## For developers
+
+Players don't need this. There's nothing to build: copy `pack` into the game's `Mods` folder as
+`[CP] Greenhouse Colors`.
+
+### How it works
 
 - `Data/PaintData` says which buildings can be painted, and how dark or light they can get.
 - `assets/*_PaintMask.png` marks the frame pixels in red. It matches the layout of the

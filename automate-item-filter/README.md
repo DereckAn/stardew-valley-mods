@@ -34,9 +34,8 @@ The normal shipping bin isn't filtered: Automate sells everything from chests co
 
 1. Install [SMAPI](https://smapi.io) and [Automate](https://www.nexusmods.com/stardewvalley/mods/1063)
    2.6.1 or later.
-2. Download the zip from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases) and unzip
-   it into the game's `Mods` folder. From the source, run `dotnet build mod` and copy `mod/bin` there as
-   `AutomateItemFilter`.
+2. Download `AutomateItemFilter` from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases)
+   and unzip it into the game's `Mods` folder.
 3. Start the game once so Automate creates its settings, then close it.
 4. In Automate's `config.json`, turn off its own mini shipping bin and make the filtered one run
    after the other machines:
@@ -54,13 +53,18 @@ remove the mod, mini shipping bins stop taking items from chests until you enabl
 In co-op, the host needs the mod and these settings. Other players only need the mod to edit rules. Co-op
 isn't tested yet.
 
-## How it works
+## For developers
+
+Players don't need this. To build the mod, install the .NET SDK, run `dotnet build mod` and copy `mod/bin`
+into the game's `Mods` folder as `AutomateItemFilter`.
+
+### How it works
 
 - Automate doesn't let other mods replace its bin, so `FilteredBinFactory` adds one through the API's
   per-tile lookup while Automate's own is disabled. Nothing is patched.
 - Rules are JSON in the bin's mod data, which the game saves and syncs in co-op.
 
-## Test
+### Test
 
 `test/run.sh <save folder>` runs the real game on a temporary copy of a save and checks where the
 items go. It takes about 40 seconds and opens a few game windows. Add `menu`, `night`,
