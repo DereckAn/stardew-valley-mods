@@ -29,20 +29,24 @@ In co-op, every player needs the mod. Co-op isn't tested yet.
 ## Install
 
 1. Install [SMAPI](https://smapi.io).
-2. Download the zip from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases) and unzip
-   it into the game's `Mods` folder. From the source, run `dotnet build mod` and copy `mod/bin` there as
-   `MegaKegs`.
+2. Download `MegaKegs` from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases) and
+   unzip it into the game's `Mods` folder.
 
 If you remove the mod, the kegs show as error items. They and their contents come back when you reinstall it.
 
-## How it works
+## For developers
+
+Players don't need this. To build the mod, install the .NET SDK, run `dotnet build mod` and copy `mod/bin`
+into the game's `Mods` folder as `MegaKegs`.
+
+### How it works
 
 The kegs use the normal keg's own `Data/Machines` entry, so other mods' keg recipes apply to them. The game
 loads one keg's worth of items, then a Harmony patch loads the rest of the stack.
 
 Their sprites are the game's own keg, recolored when the game starts, so the mod doesn't include a copy of the art.
 
-## Test
+### Test
 
 `test/run.sh <save folder>` runs the real game on temporary copies of a save, which takes about a minute.
 Add the path of a mods folder to test with those mods too.

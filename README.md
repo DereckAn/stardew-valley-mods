@@ -25,9 +25,12 @@ Three bigger kegs that process 10, 100 or 999 items at once, so you need fewer o
 ## Install
 
 1. Install [SMAPI](https://smapi.io) 4.1.10 or later.
-2. Download the mod's zip from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases).
+2. Download the mod's zip from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases). It's under
+   **Assets**, with the mod's name. You don't need "Source code".
 3. Unzip it into the game's `Mods` folder.
 4. Start the game with SMAPI.
+
+You don't need to install .NET or build anything.
 
 **Automate Item Filter needs one more step**, or Automate keeps selling everything. See
 [its readme](automate-item-filter/#install).
@@ -40,9 +43,9 @@ Three bigger kegs that process 10, 100 or 999 items at once, so you need fewer o
 | Automate Item Filter | The host, and anyone who edits rules | Not yet |
 | Mega Kegs | Every player | Not yet |
 
-## Development
+## For developers
 
-The C# mods need the .NET SDK and the game with SMAPI installed. `dotnet build <mod>/mod` builds one. If the
+Players don't need this. To build them, the C# mods need the .NET SDK and the game with SMAPI installed. `dotnet build <mod>/mod` builds one. If the
 game isn't in the default Steam folder on a Mac, add `-p:GamePath=<folder>`.
 
 `./pack.sh` builds the zips for a release in `dist/`.
