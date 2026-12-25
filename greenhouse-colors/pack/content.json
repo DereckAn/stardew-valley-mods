@@ -1,22 +1,21 @@
 {
   "Format": "2.8.0",
   "Changes": [
+    // Which pixels can be painted. The game looks for "<building texture>_PaintMask".
     {
       "Action": "Load",
-      "Target": "Mods/{{ModId}}/Mini_Red",
-      "FromFile": "assets/mini_red.png"
+      "Target": "Buildings/Greenhouse_PaintMask, Buildings/Greenhouse_Mini_PaintMask",
+      "FromFile": "assets/{{TargetWithoutPath}}.png",
+      "Priority": "Low" // let a mod that redraws the greenhouse supply its own mask
     },
+    // Which buildings can be painted: "<part>/<min brightness> <max brightness>".
     {
       "Action": "EditData",
-      "Target": "Data/Buildings",
-      "TargetField": [ "MiniNewGreenhouse", "Skins" ],
+      "Target": "Data/PaintData",
       "Entries": {
-        "{{ModId}}_Red": {
-          "Id": "{{ModId}}_Red",
-          "Name": "Red Greenhouse",
-          "Description": "A greenhouse with a red frame.",
-          "Texture": "Mods/{{ModId}}/Mini_Red"
-        }
+        "Greenhouse": "Building/-40 15",
+        "NewGreenhouse": "Building/-40 15",
+        "MiniNewGreenhouse": "Building/-22 30"
       }
     }
   ]
