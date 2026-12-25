@@ -1,0 +1,20 @@
+GREENHOUSE COLORS
+Paint your greenhouse any color at Robin's.
+
+YOU NEED
+- Stardew Valley 1.6.15 and SMAPI (https://smapi.io)
+- Content Patcher 2.8.0 or later (https://www.nexusmods.com/stardewvalley/mods/1915)
+- Optional: More Greenhouses (https://www.nexusmods.com/stardewvalley/mods/21778)
+
+INSTALL
+Put the "[CP] Greenhouse Colors" folder in the game's Mods folder.
+
+USE
+At Robin's, choose to paint buildings and pick the greenhouse. Only the frame is
+painted; the glass keeps its look.
+
+CO-OP
+Every player needs the mod to see the colors.
+
+REMOVE
+Delete the folder. Greenhouses go back to the default look.

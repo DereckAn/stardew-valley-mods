@@ -1,0 +1,43 @@
+AUTOMATE ITEM FILTER
+Choose what each mini shipping bin sells when it's connected to Automate.
+
+YOU NEED
+- Stardew Valley 1.6.15 and SMAPI (https://smapi.io)
+- Automate 2.6.1 or later (https://www.nexusmods.com/stardewvalley/mods/1063)
+
+INSTALL
+1. Put the AutomateItemFilter folder in the game's Mods folder.
+2. Start the game once so Automate creates its settings, then close it.
+3. Open Mods/Automate/config.json in a text editor and find "MachineOverrides".
+   If it looks like this:
+
+       "MachineOverrides": {},
+
+   replace that line with:
+
+       "MachineOverrides": {
+         "MiniShippingBin": { "Enabled": false },
+         "DereckAn.AutomateItemFilter/MiniShippingBin": { "Priority": -2 }
+       },
+
+   If it already has other entries, add the two lines inside it and keep the rest.
+
+IMPORTANT: if you skip step 3, Automate still sells EVERYTHING in the connected
+chests. The mod shows a warning each morning until you fix it.
+
+USE
+- Point at a mini shipping bin and press R.
+- Click an item you're carrying to add a rule for it.
+- Click its name to switch between one flavor, any flavor or the whole category.
+- Click the quality to set the lowest one to sell, and use - and + to choose how
+  many to keep in the chests.
+- A bin with no rules sells nothing. Picking up a bin erases its rules.
+- The normal shipping bin is not filtered: Automate sells everything from chests
+  connected to it.
+
+CO-OP (not tested yet)
+The host needs the mod and step 3. Other players only need the mod to edit rules.
+
+REMOVE
+Delete the folder and set MiniShippingBin back to "Enabled": true. Otherwise
+Automate won't sell through mini shipping bins at all.

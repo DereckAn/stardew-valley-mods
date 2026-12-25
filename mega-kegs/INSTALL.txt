@@ -1,0 +1,24 @@
+MEGA KEGS
+Three bigger kegs that process 10, 100 or 999 items at once.
+
+YOU NEED
+- Stardew Valley 1.6.15 and SMAPI (https://smapi.io)
+
+INSTALL
+Put the MegaKegs folder in the game's Mods folder.
+
+USE
+- Craft the kegs, or buy them from Robin:
+    Large Keg (10):  5 Kegs, 10 Iron Bars, 5 Oak Resin. Farming 9, or 10,000g.
+    Giant Keg (100): 5 Large Kegs, 25 Gold Bars, 50 Hardwood. Farming 10, or 100,000g.
+    Mega Keg (999):  5 Giant Kegs, 50 Iridium Bars, 200 Hardwood. Farming 10, or 1,000,000g.
+- Put a stack in, like you would with a normal keg. Smaller stacks work too.
+- If you pick up a keg while it's working, you get the ingredients back.
+- Normal kegs aren't changed.
+
+CO-OP (not tested yet)
+Every player needs the mod.
+
+REMOVE
+Empty the new kegs first, then delete the folder. Any you leave placed show as
+error items, and come back with their contents if you reinstall the mod.
