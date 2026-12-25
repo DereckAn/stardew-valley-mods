@@ -1,0 +1,15 @@
+{
+  "Name": "Greenhouse Colors",
+  "Author": "DereckAn",
+  "Version": "0.2.0",
+  "Description": "Paint each greenhouse any color at Robin's, like cabins and other buildings.",
+  "UniqueID": "DereckAn.GreenhouseColors",
+  "UpdateKeys": [],
+  "ContentPackFor": {
+    "UniqueID": "Pathoschild.ContentPatcher",
+    "MinimumVersion": "2.8.0"
+  },
+  "Dependencies": [
+    { "UniqueID": "Celestia87.MoreGreenhouses", "IsRequired": false }
+  ]
+}
