@@ -1,0 +1,13 @@
+{
+  "Name": "Automate Item Filter",
+  "Author": "DereckAn",
+  "Version": "0.1.0",
+  "Description": "Choose what each mini shipping bin sells when it's connected to Automate.",
+  "UniqueID": "DereckAn.AutomateItemFilter",
+  "EntryDll": "AutomateItemFilter.dll",
+  "MinimumApiVersion": "4.1.10",
+  "UpdateKeys": [],
+  "Dependencies": [
+    { "UniqueID": "Pathoschild.Automate", "MinimumVersion": "2.6.1" }
+  ]
+}
