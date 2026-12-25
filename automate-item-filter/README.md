@@ -32,9 +32,13 @@ The normal shipping bin isn't filtered: Automate sells everything from chests co
 
 ## Install
 
-1. Build with `dotnet build mod` and copy `mod/bin` into the game's `Mods` folder as
+1. Install [SMAPI](https://smapi.io) and [Automate](https://www.nexusmods.com/stardewvalley/mods/1063)
+   2.6.1 or later.
+2. Download the zip from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases) and unzip
+   it into the game's `Mods` folder. From the source, run `dotnet build mod` and copy `mod/bin` there as
    `AutomateItemFilter`.
-2. In Automate's `config.json`, turn off its own mini shipping bin and make the filtered one run
+3. Start the game once so Automate creates its settings, then close it.
+4. In Automate's `config.json`, turn off its own mini shipping bin and make the filtered one run
    after the other machines:
 
    ```json
@@ -44,10 +48,11 @@ The normal shipping bin isn't filtered: Automate sells everything from chests co
    }
    ```
 
-If step 2 is missing, Automate keeps selling everything, and the mod warns you each morning. If you
+If step 4 is missing, Automate keeps selling everything, and the mod warns you each morning. If you
 remove the mod, mini shipping bins stop taking items from chests until you enable Automate's again.
 
-In co-op, the host needs the mod and these settings. Other players only need the mod to edit rules.
+In co-op, the host needs the mod and these settings. Other players only need the mod to edit rules. Co-op
+isn't tested yet.
 
 ## How it works
 

@@ -3,14 +3,29 @@
 Content Patcher pack that lets you paint each greenhouse any color at Robin's, with the same
 hue, saturation and brightness sliders the game uses for cabins and barns.
 
+![The main greenhouse in blue, and mini and large greenhouses in many colors](colors.jpg)
+
 Works on the main greenhouse and on both sizes from
 [More Greenhouses](https://www.nexusmods.com/stardewvalley/mods/21778) (optional). Only the
 frame is painted; the glass keeps its look.
 
+## Use
+
+At Robin's, open the menu for constructing farm buildings, choose to paint a building and click a
+greenhouse. Each one keeps its own color, in every season:
+
+![The same greenhouses in summer, fall and winter](seasons.jpg)
+
+This picture also uses mods that recolor the scenery.
+
 ## Install
 
-Copy `pack` into the game's `Mods` folder as `[CP] Greenhouse Colors`. In co-op, every player
-needs it to see the colors.
+1. Install [SMAPI](https://smapi.io) and
+   [Content Patcher](https://www.nexusmods.com/stardewvalley/mods/1915) 2.8.0 or later.
+2. Download the zip from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases) and unzip
+   it into the game's `Mods` folder. From the source, copy `pack` there as `[CP] Greenhouse Colors`.
+
+In co-op, every player needs it to see the colors.
 
 Removing the pack is safe: greenhouses go back to the default look.
 
