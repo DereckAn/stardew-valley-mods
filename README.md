@@ -45,6 +45,8 @@ Three bigger kegs that process 10, 100 or 999 items at once, so you need fewer o
 The C# mods need the .NET SDK and the game with SMAPI installed. `dotnet build <mod>/mod` builds one. If the
 game isn't in the default Steam folder on a Mac, add `-p:GamePath=<folder>`.
 
+`./pack.sh` builds the zips for a release in `dist/`.
+
 Each C# mod has a `test/run.sh` that runs the real game on a temporary copy of a save.
 
 ## License
