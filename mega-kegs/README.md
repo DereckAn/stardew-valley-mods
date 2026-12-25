@@ -24,12 +24,14 @@ in the same time and for the same price as 100 normal kegs.
 - [Automate](https://www.nexusmods.com/stardewvalley/mods/1063) fills and empties them. It uses every stack
   of the same item and quality in a chest, but doesn't wait for more if there's less than the keg holds.
 
-In co-op, every player needs the mod.
+In co-op, every player needs the mod. Co-op isn't tested yet.
 
 ## Install
 
-Needs [SMAPI](https://smapi.io). Build with `dotnet build mod` and copy `mod/bin` into the game's `Mods`
-folder as `MegaKegs`.
+1. Install [SMAPI](https://smapi.io).
+2. Download the zip from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases) and unzip
+   it into the game's `Mods` folder. From the source, run `dotnet build mod` and copy `mod/bin` there as
+   `MegaKegs`.
 
 If you remove the mod, the kegs show as error items. They and their contents come back when you reinstall it.
 
