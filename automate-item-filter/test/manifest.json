@@ -1,0 +1,10 @@
+{
+  "Name": "Automate Item Filter Tests",
+  "Author": "DereckAn",
+  "Version": "0.1.0",
+  "Description": "Changes and saves the loaded farm, then quits. Only for run.sh, never for a real save.",
+  "UniqueID": "DereckAn.AutomateItemFilter.Tests",
+  "EntryDll": "TestDriver.dll",
+  "MinimumApiVersion": "4.1.10",
+  "Dependencies": [ { "UniqueID": "DereckAn.AutomateItemFilter" } ]
+}
