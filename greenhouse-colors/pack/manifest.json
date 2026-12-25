@@ -1,0 +1,15 @@
+{
+  "Name": "Greenhouse Colors",
+  "Author": "DereckAn",
+  "Version": "0.1.0",
+  "Description": "Pick a color for each greenhouse from Robin's building appearance menu.",
+  "UniqueID": "DereckAn.GreenhouseColors",
+  "UpdateKeys": [],
+  "ContentPackFor": {
+    "UniqueID": "Pathoschild.ContentPatcher",
+    "MinimumVersion": "2.8.0"
+  },
+  "Dependencies": [
+    { "UniqueID": "Celestia87.MoreGreenhouses", "MinimumVersion": "2.0.2" }
+  ]
+}

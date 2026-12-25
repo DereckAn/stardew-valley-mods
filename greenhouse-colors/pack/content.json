@@ -1,0 +1,23 @@
+{
+  "Format": "2.8.0",
+  "Changes": [
+    {
+      "Action": "Load",
+      "Target": "Mods/{{ModId}}/Mini_Red",
+      "FromFile": "assets/mini_red.png"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Data/Buildings",
+      "TargetField": [ "MiniNewGreenhouse", "Skins" ],
+      "Entries": {
+        "{{ModId}}_Red": {
+          "Id": "{{ModId}}_Red",
+          "Name": "Red Greenhouse",
+          "Description": "A greenhouse with a red frame.",
+          "Texture": "Mods/{{ModId}}/Mini_Red"
+        }
+      }
+    }
+  ]
+}
