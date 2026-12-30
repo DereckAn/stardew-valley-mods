@@ -38,7 +38,7 @@ You don't need to install .NET or build anything.
 |---|---|---|
 | Greenhouse Colors | Every player, to see the colors | Yes |
 | Automate Item Filter | The host, and anyone who edits rules | Yes |
-| Mega Kegs | Every player | Not yet |
+| Mega Kegs | Every player ([important](mega-kegs/#use)) | Yes |
 
 ## For developers
 
