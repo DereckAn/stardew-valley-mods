@@ -14,7 +14,7 @@ using SObject = StardewValley.Object;
 namespace AutomateItemFilter;
 
 /// <summary>Adds a <see cref="FilteredBinMachine"/> on each tile with a mini shipping bin.</summary>
-/// <remarks>Automate's own bin always wins the per-object lookups, so this uses the per-tile one and Automate's bin must be disabled in its settings.</remarks>
+/// <remarks>Automate's own bin always wins the per-object lookups, so this uses the per-tile one, and <see cref="ModEntry"/> turns off Automate's bin.</remarks>
 public class FilteredBinFactory : IAutomationFactory
 {
     private readonly IMonitor Monitor;

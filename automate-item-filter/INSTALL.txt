@@ -6,24 +6,7 @@ YOU NEED
 - Automate 2.6.1 or later (https://www.nexusmods.com/stardewvalley/mods/1063)
 
 INSTALL
-1. Put the AutomateItemFilter folder in the game's Mods folder.
-2. Start the game once so Automate creates its settings, then close it.
-3. Open Mods/Automate/config.json in a text editor and find "MachineOverrides".
-   If it looks like this:
-
-       "MachineOverrides": {},
-
-   replace that line with:
-
-       "MachineOverrides": {
-         "MiniShippingBin": { "Enabled": false },
-         "DereckAn.AutomateItemFilter/MiniShippingBin": { "Priority": -2 }
-       },
-
-   If it already has other entries, add the two lines inside it and keep the rest.
-
-IMPORTANT: if you skip step 3, Automate still sells EVERYTHING in the connected
-chests. The mod shows a warning each morning until you fix it.
+Put the AutomateItemFilter folder in the game's Mods folder. That's it.
 
 USE
 - Point at a mini shipping bin and press R.
@@ -36,8 +19,8 @@ USE
   connected to it.
 
 CO-OP (not tested yet)
-The host needs the mod and step 3. Other players only need the mod to edit rules.
+The host needs the mod. Other players only need the mod to edit rules.
 
 REMOVE
-Delete the folder and set MiniShippingBin back to "Enabled": true. Otherwise
-Automate won't sell through mini shipping bins at all.
+Delete the folder. Automate fills mini shipping bins like before. If you changed
+its settings for version 0.1.0, set MiniShippingBin back to "Enabled": true.
