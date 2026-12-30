@@ -1,0 +1,19 @@
+BIG FARM JOIN
+Lets friends join very large farms through Steam.
+
+YOU NEED
+- Stardew Valley 1.6.15 on Steam, and SMAPI (https://smapi.io)
+
+INSTALL
+Put the BigFarmJoin folder in the game's Mods folder. The host AND the friend
+both need it.
+
+USE
+Join like always, from the Co-op menu or with a Steam invite. A very large farm
+takes about 20 seconds, and the friend sees how much has loaded.
+
+Smaller farms work like before, also with friends who don't have the mod. If a
+farm is too big and the friend doesn't have the mod, the host sees a message.
+
+REMOVE
+Delete the folder. It doesn't change your save.
