@@ -73,7 +73,7 @@ public class TestDriver : Mod
 
         switch (this.Step++)
         {
-            case 0 when this.Mode == "guest":
+            case 0 when this.Mode.StartsWith("guest"):
                 if (!Join())
                 {
                     this.Step = 0; // try again
@@ -98,6 +98,8 @@ public class TestDriver : Mod
                     case "reload": this.CheckNight("after reload"); break;
                     case "host": this.TestHost(); break;
                     case "guest": this.TestGuest(); break;
+                    case "host-warned": this.TestWarning(); break;
+                    case "guest-without-mod": this.WaitForFlag("host is done"); break;
                 }
                 this.Wait = 5;
                 break;
@@ -384,17 +386,49 @@ public class TestDriver : Mod
         new Pickaxe { lastUser = Game1.player }.DoFunction(Game1.getFarm(), (int)tile.X * 64 + 32, (int)tile.Y * 64 + 32, 1, Game1.player);
     }
 
-    private void TestHost()
+    /// <summary>Build a cabin for a friend named "Friend".</summary>
+    private static Farmer AddFriend(Farm farm)
     {
-        Farm farm = Game1.getFarm();
         farm.buildStructure("Cabin", FindClear(farm, 7, 7) + new Vector2(1, 2), Game1.player, out var building, magicalConstruction: true, skipSafetyChecks: true);
         var cabin = (StardewValley.Locations.Cabin)building.GetIndoors();
         if (!cabin.HasOwner)
             cabin.CreateFarmhand();
         cabin.owner.Name = "Friend";
         cabin.owner.isCustomized.Value = true;
-        cabin.owner.farmingLevel.Value = 10;
-        cabin.owner.newLevels.Clear();
+        return cabin.owner;
+    }
+
+    private static void StartHosting()
+    {
+        Game1.multiplayerMode = 2; // hosting
+        AccessTools.Method("StardewValley.Multiplayer:StartLocalMultiplayerServer").Invoke(AccessTools.Field(typeof(Game1), "multiplayer").GetValue(null), null); // no Steam lobby
+    }
+
+    private static string Warnings() => string.Join(", ", Game1.hudMessages.Select(p => string.Join(" ", p.message.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))).Where(p => p.Contains("Mega Kegs")));
+
+    /// <summary>Host a friend who doesn't have the mod.</summary>
+    private void TestWarning()
+    {
+        AddFriend(Game1.getFarm());
+        this.Do(60, StartHosting);
+        this.Tell("farm is ready");
+        this.WaitFor("the friend", () => Game1.getOnlineFarmers().Count > 1);
+        this.Do(120, () => { });
+        this.Do(1, () =>
+        {
+            this.Assert("co-op: warns the host about a friend without the mod", "Friend doesn't have Mega Kegs. If they hit one, it's destroyed with everything inside!", Warnings());
+            this.ScreenshotHud();
+        });
+        this.Tell("host is done");
+        this.Do(60, () => { });
+    }
+
+    private void TestHost()
+    {
+        Farm farm = Game1.getFarm();
+        Farmer friend = AddFriend(farm);
+        friend.farmingLevel.Value = 10;
+        friend.newLevels.Clear();
 
         // far enough from the host that dropped items only go to the friend
         Vector2 tile = FindClear(farm, 16, 5) + new Vector2(1, 2);
@@ -405,8 +439,7 @@ public class TestDriver : Mod
 
         this.Do(120, () =>
         {
-            Game1.multiplayerMode = 2; // hosting
-            AccessTools.Method("StardewValley.Multiplayer:StartLocalMultiplayerServer").Invoke(AccessTools.Field(typeof(Game1), "multiplayer").GetValue(null), null); // no Steam lobby
+            StartHosting();
             foreach (var (name, count) in new[] { ("host loads", 999), ("friend empties", 100), ("friend takes finished", 100) })
             {
                 Game1.player.Items[0] = ItemRegistry.Create("(O)268", count);
@@ -421,6 +454,7 @@ public class TestDriver : Mod
         this.Do(60, () => { });
         this.Do(1, () =>
         {
+            this.Assert("co-op: no warning about a friend with the mod", "", Warnings());
             this.Assert("co-op: the host sees what the friend loaded", "348:268*100 busy", Contents("friend loads"));
             this.Assert("co-op: the host sees the fruit inside too", "268*100", Describe(new[] { FindKeg("friend loads")!.lastInputItem.Value }));
             Finish("friend loads");
@@ -525,6 +559,23 @@ public class TestDriver : Mod
         device.SetRenderTarget(null);
         Game1.viewport = viewport;
         using FileStream file = File.Create(Path.Combine(Path.GetDirectoryName(Constants.SavesPath)!, "kegs.png"));
+        target.SaveAsPng(file, target.Width, target.Height);
+    }
+
+    private void ScreenshotHud()
+    {
+        GraphicsDevice device = Game1.graphics.GraphicsDevice;
+        using RenderTarget2D target = new(device, Game1.uiViewport.Width, Game1.uiViewport.Height);
+        using SpriteBatch batch = new(device);
+        device.SetRenderTarget(target);
+        device.Clear(new Color(116, 170, 80));
+        batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        int height = 0;
+        for (int i = 0; i < Game1.hudMessages.Count; i++)
+            Game1.hudMessages[i].draw(batch, i, ref height);
+        batch.End();
+        device.SetRenderTarget(null);
+        using FileStream file = File.Create(Path.Combine(Path.GetDirectoryName(Constants.SavesPath)!, "warning.png"));
         target.SaveAsPng(file, target.Width, target.Height);
     }
 

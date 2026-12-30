@@ -24,7 +24,7 @@ setup() {
 }
 run() { # name, test mode, log name
     local dir="$tmp/$1" log="$tmp/$1/config/StardewValley/ErrorLogs/SMAPI-latest.txt" out="$tmp/$1/${3:-$2}.log"
-    (cd "$GamePath" && TEST_MODE="$2" COOP_DIR="$tmp/coop" XDG_CONFIG_HOME="$dir/config" XDG_DATA_HOME="$dir/data" exec ./StardewModdingAPI --no-terminal --mods-path "$dir/mods") >"$out.txt" 2>&1 &
+    (cd "$GamePath" && TEST_MODE="$2" COOP_DIR="$tmp/${1##*-}-coop" XDG_CONFIG_HOME="$dir/config" XDG_DATA_HOME="$dir/data" exec ./StardewModdingAPI --no-terminal --mods-path "$dir/mods") >"$out.txt" 2>&1 &
     local pid=$!
     for ((i = 0; i < 90; i++)); do kill -0 $pid 2>/dev/null || break; sleep 1; done
     kill $pid 2>/dev/null && echo "TIMEOUT $1/$2"
@@ -42,22 +42,22 @@ night() {
 }
 
 coop() { # the host and a friend, in two games on this computer
-    mkdir "$tmp/coop"
-    rm -r "$tmp/guest/config/StardewValley/Saves/"*
-    run host host &
-    run guest guest
-    wait
+    rm -r "$tmp"/{guest-a,guest-b}/config/StardewValley/Saves/*
+    rm -r "$tmp/guest-b/mods/MegaKegs" # this friend doesn't have the mod
+    mkdir "$tmp/a-coop" "$tmp/b-coop"
+    run host-a host & run guest-a guest; wait
+    run host-b host-warned & run guest-b guest-without-mod; wait
 }
 
 for test in $tests; do
-    if [ "$test" = coop ]; then setup host; setup guest; else setup "$test"; fi
+    if [ "$test" = coop ]; then setup host-a; setup guest-a; setup host-b; setup guest-b; else setup "$test"; fi
 done
 for test in $tests; do
     if [ "$test" = night ]; then night & elif [ "$test" = coop ]; then coop & else run "$test" "$test" & fi
 done
 wait
 
-for log in "$tmp"/{hand/hand,automate/automate,night/night,night/reload,night/nomod,night/reinstalled,host/host,guest/guest}.log; do
+for log in "$tmp"/{hand/hand,automate/automate,night/night,night/reload,night/nomod,night/reinstalled,host-a/host,guest-a/guest,host-b/host-warned,guest-b/guest-without-mod}.log; do
     [ -f "$log" ] || continue
     echo "== $(basename "$log" .log)"
     grep -A2 -hoE '(PASS|FAIL|DONE).*|^ +(expected|actual): .*' "$log" | grep -v '^--$' || true

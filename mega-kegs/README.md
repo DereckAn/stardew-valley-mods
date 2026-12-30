@@ -28,7 +28,7 @@ In co-op, every player needs the mod.
 
 > [!WARNING]
 > A player without the mod sees the new kegs as error items. If they hit one with a tool, the game destroys
-> it with everything inside.
+> it with everything inside. The host sees a warning when a player joins without the mod.
 
 ## Install
 

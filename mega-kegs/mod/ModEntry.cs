@@ -30,6 +30,7 @@ public record Keg(string Id, string Name, int Size, int FarmingLevel, string Ing
 
 public class ModEntry : Mod
 {
+    private const string ModId = "DereckAn.MegaKegs";
     private const string NormalKeg = "(BC)12";
     private const string TextureName = "Mods/DereckAn.MegaKegs/Kegs";
 
@@ -56,9 +57,27 @@ public class ModEntry : Mod
                 Game1.player.craftingRecipes.TryAdd(keg.Id, 0);
         };
 
-        Harmony harmony = new("DereckAn.MegaKegs");
+        helper.Events.Multiplayer.PeerConnected += this.OnPeerConnected;
+
+        Harmony harmony = new(ModId);
         harmony.Patch(AccessTools.Method(typeof(SObject), nameof(SObject.PlaceInMachine)), prefix: new(typeof(ModEntry), nameof(BeforeLoad)), postfix: new(typeof(ModEntry), nameof(AfterLoad)));
         harmony.Patch(AccessTools.Method(typeof(SObject), nameof(SObject.performRemoveAction)), prefix: new(typeof(ModEntry), nameof(BeforeRemove)));
+    }
+
+    /// <summary>Warn the host about players without this mod. They see the kegs as error items, and the game destroys those with their contents when hit. That happens in their game, so this mod can't stop it.</summary>
+    private void OnPeerConnected(object? sender, PeerConnectedEventArgs e)
+    {
+        if (!Context.IsMainPlayer || e.Peer.IsSplitScreen || e.Peer.GetMod(ModId) != null)
+            return;
+
+        string name = Game1.GetPlayer(e.Peer.PlayerID)?.Name is { Length: > 0 } playerName ? playerName : "A player";
+        string warning = $"{name} doesn't have Mega Kegs. If they hit one, it's destroyed with everything inside!";
+        this.Monitor.Log(warning, LogLevel.Warn);
+
+        HUDMessage message = HUDMessage.ForCornerTextbox(warning); // the game draws icons too big on long-lasting messages
+        message.timeLeft = 15_000;
+        Game1.addHUDMessage(message);
+        Game1.playSound("cancel");
     }
 
     private void OnAssetRequested(object? sender, AssetRequestedEventArgs e)

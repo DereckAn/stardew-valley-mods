@@ -18,7 +18,8 @@ USE
 
 CO-OP
 Every player needs the mod. A player without it sees the new kegs as error items.
-If they hit one with a tool, the game destroys it with everything inside.
+If they hit one with a tool, the game destroys it with everything inside. The
+host sees a warning when a player joins without the mod.
 
 REMOVE
 Empty the new kegs first, then delete the folder. Any you leave placed show as
