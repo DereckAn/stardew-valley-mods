@@ -43,8 +43,8 @@ The normal shipping bin isn't filtered: Automate sells everything from chests co
 
 1. Install [SMAPI](https://smapi.io) and [Automate](https://www.nexusmods.com/stardewvalley/mods/1063)
    2.6.1 or later.
-2. Download `AutomateItemFilter` from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases)
-   and unzip it into the game's `Mods` folder.
+2. Download `AutomateItemFilter` from [Nexus Mods](https://www.nexusmods.com/stardewvalley/mods/58127)
+   or [Releases](https://github.com/DereckAn/stardew-valley-mods/releases), and unzip it into the game's `Mods` folder.
 
 There's nothing to set up. While the mod is installed, it turns off Automate's own mini shipping bin, which
 sells everything. Automate's settings menu may still show that bin as enabled, but it has no effect.

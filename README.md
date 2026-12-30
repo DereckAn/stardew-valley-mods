@@ -25,8 +25,10 @@ Three bigger kegs that process 10, 100 or 999 items at once, so you need fewer o
 ## Install
 
 1. Install [SMAPI](https://smapi.io) 4.1.10 or later.
-2. Download the mod's zip from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases). It's under
-   **Assets**, with the mod's name. You don't need "Source code".
+2. Download the mod's zip from Nexus Mods ([Greenhouse Colors](https://www.nexusmods.com/stardewvalley/mods/58123),
+   [Automate Item Filter](https://www.nexusmods.com/stardewvalley/mods/58127),
+   [Mega Kegs](https://www.nexusmods.com/stardewvalley/mods/58128)) or from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases).
+   In Releases it's under **Assets**, with the mod's name. You don't need "Source code".
 3. Unzip it into the game's `Mods` folder.
 4. Start the game with SMAPI.
 
@@ -51,5 +53,6 @@ Each C# mod has a `test/run.sh` that runs the real game on a temporary copy of a
 
 ## License
 
-[MIT](LICENSE) for the mods. The pictures show art from Stardew Valley, which belongs to ConcernedApe, and
+All rights reserved. You can use the mods in your own game, but ask before you change or reuse them. See the
+[license](LICENSE) for the details. The pictures show art from Stardew Valley, which belongs to ConcernedApe, and
 from other mods. This project isn't affiliated with ConcernedApe.

@@ -1,10 +1,10 @@
 {
   "Name": "Mega Kegs",
   "Author": "DereckAn",
-  "Version": "0.2.0",
+  "Version": "0.2.1",
   "Description": "Three bigger kegs that process 10, 100 or 999 items at once.",
   "UniqueID": "DereckAn.MegaKegs",
   "EntryDll": "MegaKegs.dll",
   "MinimumApiVersion": "4.1.10",
-  "UpdateKeys": []
+  "UpdateKeys": [ "Nexus:58128" ]
 }
