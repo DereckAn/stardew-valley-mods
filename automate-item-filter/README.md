@@ -17,6 +17,15 @@ Point at a mini shipping bin, or stand facing it, and press `R` (change it in `c
 
 Changes are saved right away. The bin doesn't sell while its menu is open.
 
+### Who can edit
+
+The host sees a button at the top of the menu, for co-op:
+
+- **Everyone can edit** (default): every player who has the mod can change the rules.
+- **Only the host can edit**: other players can open the menu and see the rules, but not change them.
+
+It applies to every bin on the farm, and is saved with the farm.
+
 ## Rules
 
 A bin sells an item if it matches any of its rules. A rule has:
@@ -46,8 +55,7 @@ those settings for version 0.1.0, set `MiniShippingBin` back to `"Enabled": true
 If an Automate update ever breaks this, the mod shows an error each morning, because Automate would sell
 everything again.
 
-In co-op, the host needs the mod. Other players only need the mod to edit rules. Co-op
-isn't tested yet.
+In co-op, the host needs the mod. Other players only need the mod and Automate to see or edit rules.
 
 ## For developers
 
@@ -62,6 +70,6 @@ into the game's `Mods` folder as `AutomateItemFilter`.
 
 ### Test
 
-`test/run.sh <save folder>` runs the real game on a temporary copy of a save and checks where the
-items go. It takes about 40 seconds and opens a few game windows. Add `menu`, `night`,
-`rules`, `settings` or `speed` to run only that part.
+`test/run.sh <save folder>` runs the real game on temporary copies of a save and checks where the items go.
+It takes about a minute and opens a few game windows. The co-op test connects two games on the same computer.
+Add `coop`, `menu`, `night`, `rules`, `settings` or `speed` to run only that part.
