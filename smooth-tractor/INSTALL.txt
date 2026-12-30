@@ -1,0 +1,19 @@
+SMOOTH TRACTOR
+Stops the freezes when Tractor Mod works a lot of land at once.
+
+YOU NEED
+- Stardew Valley 1.6.15 and SMAPI (https://smapi.io)
+- Tractor Mod (https://www.nexusmods.com/stardewvalley/mods/1401)
+
+INSTALL
+Put the SmoothTractor folder in the game's Mods folder. There's nothing to set up.
+
+USE
+Use the tractor like always. The drops appear next to it in full stacks, with
+the same items, quality and XP. If your bag is full, they wait on the ground.
+
+CO-OP
+Everyone who drives a tractor needs the mod.
+
+REMOVE
+Delete the folder. It doesn't change your save.

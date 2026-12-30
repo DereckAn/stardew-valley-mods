@@ -1,6 +1,6 @@
 # Stardew Valley mods
 
-Three mods for Stardew Valley 1.6.15 on computers, tested on a Mac. Each one works on its own.
+Four mods for Stardew Valley 1.6.15 on computers, tested on a Mac. Each one works on its own.
 
 ## [Greenhouse Colors](greenhouse-colors/)
 
@@ -22,6 +22,10 @@ Three bigger kegs that process 10, 100 or 999 items at once, so you need fewer o
 
 <img src="mega-kegs/kegs.png" width="440" alt="A normal keg next to the three bigger ones">
 
+## [Smooth Tractor](smooth-tractor/)
+
+Stops the freezes when [Tractor Mod](https://www.nexusmods.com/stardewvalley/mods/1401) harvests or waters a lot of land at once.
+
 ## Install
 
 1. Install [SMAPI](https://smapi.io) 4.1.10 or later.
@@ -41,6 +45,7 @@ You don't need to install .NET or build anything.
 | Greenhouse Colors | Every player, to see the colors | Yes |
 | Automate Item Filter | The host, and anyone who edits rules | Yes |
 | Mega Kegs | Every player ([important](mega-kegs/#use)) | Yes |
+| Smooth Tractor | Everyone who drives a tractor | On one computer, not yet over the internet |
 
 ## For developers
 
