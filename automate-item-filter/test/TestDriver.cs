@@ -108,6 +108,8 @@ public class TestDriver : Mod
                     this.BuildMenuTest();
                 else if (this.Mode == "night")
                     this.BuildNightTest(helper: this.Helper);
+                else if (this.Mode is "settings" or "removed")
+                    this.BuildSettingsTest();
                 this.Wait = 190; // three Automate cycles
                 break;
 
@@ -287,6 +289,55 @@ public class TestDriver : Mod
             };
             Game1.NewDay(0);
             this.Wait = int.MaxValue;
+        }));
+    }
+
+    /// <summary>Change Automate's settings during the game, break the patch like an Automate update could, or play without the mod.</summary>
+    private void BuildSettingsTest()
+    {
+        Farm farm = Game1.getFarm();
+        Vector2 tile = FindClear(farm, 4, 3) + new Vector2(1, 1);
+        Chest bin = Place(farm, tile, "248", Chest.SpecialChestTypes.MiniShippingBin, 0, "bin0", "");
+        bin.modData["DereckAn.AutomateItemFilter/Rules"] = AnyWine;
+        Place(farm, tile + new Vector2(1, 0), "130", Chest.SpecialChestTypes.None, 0, "chest", "348:398*5 344:398*4");
+        string Contents() => $"{Describe(Find(0, "chest"))} | {Describe(Find(0, "bin0"))}";
+
+        if (this.Mode == "removed")
+        {
+            this.Script.Enqueue((1, () => this.Assert("mod removed: Automate fills the bin like before", " | 344:398*4 348:398*5", Contents())));
+            return;
+        }
+
+        object Get(string id)
+        {
+            object info = this.Helper.ModRegistry.Get(id)!;
+            return AccessTools.Property(info.GetType(), "Mod").GetValue(info)!;
+        }
+        this.Script.Enqueue((1, () =>
+        {
+            this.Assert("settings: works with Automate's default settings", "344:398*4 | 348:398*5", Contents());
+
+            // do what Automate's settings menu does: replace the settings, turn its bin on, and reload
+            object automate = Get("Pathoschild.Automate");
+            var field = AccessTools.Field(automate.GetType(), "Config");
+            object config = Activator.CreateInstance(field.FieldType)!;
+            var overrides = (System.Collections.IDictionary)AccessTools.Property(config.GetType(), "MachineOverrides").GetValue(config)!;
+            overrides["MiniShippingBin"] = Activator.CreateInstance(overrides.GetType().GetGenericArguments()[1]);
+            field.SetValue(automate, config);
+            AccessTools.Method(automate.GetType(), "ReloadConfig").Invoke(automate, null);
+            Find(0, "chest").Single().GetItemsForPlayer().Add(Make("348:400*2"));
+        }));
+        this.Script.Enqueue((190, () => { }));
+        this.Script.Enqueue((1, () =>
+        {
+            this.Assert("settings: works when they change during the game", "344:398*4 | 348:398*5 348:400*2", Contents());
+
+            object filter = Get("DereckAn.AutomateItemFilter");
+            this.Log("CHECK patched");
+            AccessTools.Method(filter.GetType(), "CheckAutomateSettings").Invoke(filter, null);
+            new Harmony("DereckAn.AutomateItemFilter.Tests").UnpatchAll("DereckAn.AutomateItemFilter");
+            this.Log("CHECK broken");
+            AccessTools.Method(filter.GetType(), "CheckAutomateSettings").Invoke(filter, null);
         }));
     }
 

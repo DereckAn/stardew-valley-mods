@@ -1,6 +1,6 @@
 using System;
-using System.Collections;
 using System.Reflection;
+using HarmonyLib;
 using Pathoschild.Stardew.Automate;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
@@ -24,13 +24,22 @@ public class ModEntry : Mod
 
     private const string AutomateId = "Pathoschild.Automate";
 
+    /// <summary>The ID of Automate's own mini shipping bin.</summary>
+    private const string AutomateBinId = "MiniShippingBin";
+
+    /// <summary>What Automate should read for its own bin and for this mod's bin.</summary>
+    private static object? AutomateBinSettings, FilteredBinSettings;
+
     public override void Entry(IModHelper helper)
     {
         this.Config = helper.ReadConfig<ModConfig>();
         helper.Events.Input.ButtonsChanged += this.OnButtonsChanged;
 
         helper.Events.GameLoop.GameLaunched += (_, _) =>
+        {
             helper.ModRegistry.GetApi<IAutomateAPI>(AutomateId)!.AddFactory(new FilteredBinFactory(this.Monitor));
+            this.ReplaceAutomateBin();
+        };
 
         helper.Events.GameLoop.DayStarted += (_, _) =>
         {
@@ -68,6 +77,39 @@ public class ModEntry : Mod
         return null;
     }
 
+    /// <summary>Turn off Automate's own mini shipping bin while the game runs, so this mod's bin is used instead.</summary>
+    /// <remarks>Automate always prefers its own bin and its API can't turn it off, so this answers for the bin when Automate reads its settings. Nothing is saved, so Automate's bin works again when this mod is removed.</remarks>
+    private void ReplaceAutomateBin()
+    {
+        try
+        {
+            MethodInfo method = AccessTools.Method("Pathoschild.Stardew.Automate.Framework.MachineManager:GetMachineOverride") ?? throw new MissingMethodException("Automate's GetMachineOverride method wasn't found.");
+            AutomateBinSettings = CreateSettings(method.ReturnType, enabled: false, priority: 0);
+            FilteredBinSettings = CreateSettings(method.ReturnType, enabled: true, priority: -2);
+            new Harmony("DereckAn.AutomateItemFilter").Patch(method, postfix: new HarmonyMethod(typeof(ModEntry), nameof(AfterGetMachineOverride)));
+        }
+        catch (Exception ex)
+        {
+            this.Monitor.Log($"Can't turn off Automate's own mini shipping bin. This mod may need an update.\n{ex}", LogLevel.Error);
+        }
+    }
+
+    private static object CreateSettings(Type type, bool enabled, int priority)
+    {
+        object settings = Activator.CreateInstance(type)!;
+        type.GetProperty("Enabled")!.SetValue(settings, enabled);
+        type.GetProperty("Priority")!.SetValue(settings, priority);
+        return settings;
+    }
+
+    private static void AfterGetMachineOverride(string id, ref object? __result)
+    {
+        if (id == AutomateBinId)
+            __result = AutomateBinSettings;
+        else if (id == FilteredBinMachine.TypeId)
+            __result ??= FilteredBinSettings; // the player can still choose another priority
+    }
+
     /// <summary>Warn if Automate's own bin is still on, since it sells everything and that can't be undone after the day ends.</summary>
     private void CheckAutomateSettings()
     {
@@ -75,36 +117,34 @@ public class ModEntry : Mod
         int priority;
         try
         {
-            (enabled, _) = this.GetAutomateSettings("MiniShippingBin");
+            (enabled, _) = this.GetAutomateSettings(AutomateBinId);
             (_, priority) = this.GetAutomateSettings(FilteredBinMachine.TypeId);
         }
         catch (Exception ex)
         {
-            this.Monitor.Log($"Can't check Automate's settings. Make sure its own mini shipping bin is disabled, or it will sell everything.\n{ex}", LogLevel.Warn);
+            this.Monitor.Log($"Can't check Automate's settings, so its own mini shipping bin may sell EVERYTHING. Look for an update of this mod.\n{ex}", LogLevel.Error);
+            Game1.addHUDMessage(new HUDMessage("Automate may ignore your bin rules! See the SMAPI log.", HUDMessage.error_type));
             return;
         }
 
         if (enabled != false)
         {
-            this.Monitor.Log("Automate's own mini shipping bin is still enabled, so it will sell EVERYTHING and ignore your rules. Disable MiniShippingBin in Automate's settings (see this mod's readme).", LogLevel.Error);
+            this.Monitor.Log("Automate's own mini shipping bin is still enabled, so it will sell EVERYTHING and ignore your rules. Disable MiniShippingBin in Automate's settings, and look for an update of this mod.", LogLevel.Error);
             Game1.addHUDMessage(new HUDMessage("Automate is ignoring your bin rules! See the SMAPI log.", HUDMessage.error_type));
         }
         if (priority >= 0)
-            this.Monitor.Log($"Set a negative priority for {FilteredBinMachine.TypeId} in Automate's settings, or bins may take items before kegs and other machines do (see this mod's readme).", LogLevel.Warn);
+            this.Monitor.Log($"Set a negative priority for {FilteredBinMachine.TypeId} in Automate's settings, or bins may take items before kegs and other machines do.", LogLevel.Warn);
     }
 
-    /// <summary>Read a machine's settings from Automate's config. Its API doesn't expose them, so this uses reflection. It never changes them.</summary>
+    /// <summary>Get a machine's settings the way Automate reads them. Its API doesn't expose them, so this uses reflection.</summary>
     private (bool? Enabled, int Priority) GetAutomateSettings(string machineId)
     {
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-
         object info = this.Helper.ModRegistry.Get(AutomateId)!;
-        object mod = info.GetType().GetProperty("Mod", flags)!.GetValue(info)!;
-        object config = mod.GetType().GetField("Config", flags)!.GetValue(mod)!;
-        var overrides = (IDictionary)config.GetType().GetProperty("MachineOverrides", flags)!.GetValue(config)!;
-        object? settings = overrides[machineId];
+        object mod = AccessTools.Property(info.GetType(), "Mod").GetValue(info)!;
+        object manager = AccessTools.Field(mod.GetType(), "MachineManager").GetValue(mod)!;
+        object? settings = AccessTools.Method(manager.GetType(), "GetMachineOverride").Invoke(manager, new object[] { machineId });
         return settings == null
             ? (null, 0)
-            : ((bool)settings.GetType().GetProperty("Enabled")!.GetValue(settings)!, (int)settings.GetType().GetProperty("Priority")!.GetValue(settings)!);
+            : ((bool)AccessTools.Property(settings.GetType(), "Enabled").GetValue(settings)!, (int)AccessTools.Property(settings.GetType(), "Priority").GetValue(settings)!);
     }
 }

@@ -32,9 +32,6 @@ Three bigger kegs that process 10, 100 or 999 items at once, so you need fewer o
 
 You don't need to install .NET or build anything.
 
-**Automate Item Filter needs one more step**, or Automate keeps selling everything. See
-[its readme](automate-item-filter/#install).
-
 ## Co-op
 
 | Mod | Who needs it | Tested in co-op |

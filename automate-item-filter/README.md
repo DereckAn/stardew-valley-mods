@@ -36,21 +36,17 @@ The normal shipping bin isn't filtered: Automate sells everything from chests co
    2.6.1 or later.
 2. Download `AutomateItemFilter` from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases)
    and unzip it into the game's `Mods` folder.
-3. Start the game once so Automate creates its settings, then close it.
-4. In Automate's `config.json`, turn off its own mini shipping bin and make the filtered one run
-   after the other machines:
 
-   ```json
-   "MachineOverrides": {
-     "MiniShippingBin": { "Enabled": false },
-     "DereckAn.AutomateItemFilter/MiniShippingBin": { "Priority": -2 }
-   }
-   ```
+There's nothing to set up. While the mod is installed, it turns off Automate's own mini shipping bin, which
+sells everything. Automate's settings menu may still show that bin as enabled, but it has no effect.
 
-If step 4 is missing, Automate keeps selling everything, and the mod warns you each morning. If you
-remove the mod, mini shipping bins stop taking items from chests until you enable Automate's again.
+Automate's settings file isn't changed, so its bin works like before if you remove the mod. If you edited
+those settings for version 0.1.0, set `MiniShippingBin` back to `"Enabled": true` when you remove it.
 
-In co-op, the host needs the mod and these settings. Other players only need the mod to edit rules. Co-op
+If an Automate update ever breaks this, the mod shows an error each morning, because Automate would sell
+everything again.
+
+In co-op, the host needs the mod. Other players only need the mod to edit rules. Co-op
 isn't tested yet.
 
 ## For developers
@@ -60,12 +56,12 @@ into the game's `Mods` folder as `AutomateItemFilter`.
 
 ### How it works
 
-- Automate doesn't let other mods replace its bin, so `FilteredBinFactory` adds one through the API's
-  per-tile lookup while Automate's own is disabled. Nothing is patched.
+- Automate always prefers its own bin over one from another mod. `FilteredBinFactory` adds one through the
+  API's per-tile lookup, and a small Harmony patch makes Automate read its own bin as disabled.
 - Rules are JSON in the bin's mod data, which the game saves and syncs in co-op.
 
 ### Test
 
 `test/run.sh <save folder>` runs the real game on a temporary copy of a save and checks where the
 items go. It takes about 40 seconds and opens a few game windows. Add `menu`, `night`,
-`rules` or `speed` to run only that part.
+`rules`, `settings` or `speed` to run only that part.

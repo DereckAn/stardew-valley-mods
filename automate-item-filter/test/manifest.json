@@ -6,5 +6,5 @@
   "UniqueID": "DereckAn.AutomateItemFilter.Tests",
   "EntryDll": "TestDriver.dll",
   "MinimumApiVersion": "4.1.10",
-  "Dependencies": [ { "UniqueID": "DereckAn.AutomateItemFilter" } ]
+  "Dependencies": [ { "UniqueID": "DereckAn.AutomateItemFilter", "IsRequired": false } ]
 }
