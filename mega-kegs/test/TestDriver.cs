@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
@@ -24,10 +25,18 @@ public class TestDriver : Mod
     private int Wait = 60;
     private int Step;
 
+    /// <summary>What the script is waiting for, if anything.</summary>
+    private (string What, Func<bool> Ready)? WaitingFor;
+    private int WaitedTicks;
+
     public override void Entry(IModHelper helper)
     {
         if (this.Mode == "")
             return; // never touch a farm unless run.sh started the game
+
+        // don't pause when another test's window is in front, also after the game resets its options
+        new Harmony("DereckAn.MegaKegs.Tests").Patch(AccessTools.Method(typeof(Options), nameof(Options.setToDefaults)), postfix: new HarmonyMethod(typeof(TestDriver), nameof(DontPause)));
+        helper.Events.GameLoop.GameLaunched += (_, _) => DontPause(Game1.options);
 
         helper.Events.GameLoop.UpdateTicked += (_, _) =>
         {
@@ -43,14 +52,35 @@ public class TestDriver : Mod
         };
     }
 
+    private static void DontPause(Options __instance) => __instance.pauseWhenOutOfFocus = false;
+
     private void Tick()
     {
+        if (this.WaitingFor is { } wait)
+        {
+            if (!wait.Ready())
+            {
+                if (++this.WaitedTicks > 60 * 40)
+                    throw new TimeoutException($"still waiting for: {wait.What}");
+                return;
+            }
+            this.WaitingFor = null;
+        }
+
         bool ready = this.Step == 0 ? Game1.activeClickableMenu is TitleMenu : Context.IsWorldReady;
         if (!ready || --this.Wait > 0)
             return;
 
         switch (this.Step++)
         {
+            case 0 when this.Mode.StartsWith("guest"):
+                if (!Join())
+                {
+                    this.Step = 0; // try again
+                    this.Wait = 10;
+                }
+                break;
+
             case 0:
                 SaveGame.Load(Path.GetFileName(Directory.GetDirectories(Constants.SavesPath).Single()));
                 Game1.exitActiveMenu();
@@ -66,6 +96,10 @@ public class TestDriver : Mod
                     case "night": this.TestNight(); break;
                     case "nomod": this.Sleep(() => { }); break; // the mod isn't installed, so this checks that the game keeps the kegs
                     case "reload": this.CheckNight("after reload"); break;
+                    case "host": this.TestHost(); break;
+                    case "guest": this.TestGuest(); break;
+                    case "host-warned": this.TestWarning(); break;
+                    case "guest-without-mod": this.WaitForFlag("host is done"); break;
                 }
                 this.Wait = 5;
                 break;
@@ -302,6 +336,189 @@ public class TestDriver : Mod
     }
 
     /****
+    ** Co-op: two games on this computer, which tell each other when they're done with a step
+    ****/
+    private static string FlagPath(string name) => Path.Combine(Environment.GetEnvironmentVariable("COOP_DIR")!, name);
+    private void Do(int wait, Action run) => this.Script.Enqueue((wait, run));
+    private void Tell(string name) => this.Do(1, () => File.WriteAllText(FlagPath(name), ""));
+    private void WaitForFlag(string name) => this.WaitFor(name, () => File.Exists(FlagPath(name)));
+    private void WaitFor(string what, Func<bool> ready) => this.Do(1, () =>
+    {
+        this.WaitingFor = (what, ready);
+        this.WaitedTicks = 0;
+    });
+
+    /// <summary>Join the other game like a player does from the co-op menu.</summary>
+    /// <returns>Whether the player picked a character.</returns>
+    private static bool Join()
+    {
+        if (!File.Exists(FlagPath("farm is ready")))
+            return false;
+        if (TitleMenu.subMenu is not FarmhandMenu menu)
+        {
+            // through the game's own method, where SMAPI adds its part of the connection
+            object client = AccessTools.Method("StardewValley.Multiplayer:InitClient").Invoke(AccessTools.Field(typeof(Game1), "multiplayer").GetValue(null), new object[] { new StardewValley.Network.LidgrenClient("127.0.0.1") })!;
+            TitleMenu.subMenu = new FarmhandMenu((StardewValley.Network.Client)client);
+            return false;
+        }
+        var slots = (System.Collections.IList)AccessTools.Property(typeof(LoadGameMenu), "MenuSlots").GetValue(menu)!;
+        if (slots.Count == 0)
+            return false;
+        ((LoadGameMenu.MenuSlot)slots[0]!).Activate();
+        return true;
+    }
+
+    private static SObject? FindKeg(string name) => Game1.getFarm().objects.Values.FirstOrDefault(p => p.modData.TryGetValue("test", out string value) && value == name);
+    private static string Contents(string name) => FindKeg(name) is { } keg ? $"{Describe(new[] { keg.heldObject.Value })} {(keg.heldObject.Value == null ? "empty" : keg.readyForHarvest.Value ? "ready" : "busy")}" : "gone";
+    private static void Finish(string name) => FindKeg(name)!.minutesElapsed(FindKeg(name)!.MinutesUntilReady);
+
+    /// <summary>Everything this player can see that isn't in a keg.</summary>
+    private static string Loose() => Describe(Game1.player.Items.Concat(Game1.getFarm().debris.Select(p => p.item)).Where(p => p is not Tool));
+    private static void Clear()
+    {
+        for (int i = 0; i < Game1.player.Items.Count; i++)
+            Game1.player.Items[i] = null;
+    }
+    private static void Click(string name) => Game1.getFarm().checkAction(new xTile.Dimensions.Location((int)FindKeg(name)!.TileLocation.X, (int)FindKeg(name)!.TileLocation.Y), Game1.viewport, Game1.player);
+    private static void Hit(string name)
+    {
+        Vector2 tile = FindKeg(name)!.TileLocation;
+        new Pickaxe { lastUser = Game1.player }.DoFunction(Game1.getFarm(), (int)tile.X * 64 + 32, (int)tile.Y * 64 + 32, 1, Game1.player);
+    }
+
+    /// <summary>Build a cabin for a friend named "Friend".</summary>
+    private static Farmer AddFriend(Farm farm)
+    {
+        farm.buildStructure("Cabin", FindClear(farm, 7, 7) + new Vector2(1, 2), Game1.player, out var building, magicalConstruction: true, skipSafetyChecks: true);
+        var cabin = (StardewValley.Locations.Cabin)building.GetIndoors();
+        if (!cabin.HasOwner)
+            cabin.CreateFarmhand();
+        cabin.owner.Name = "Friend";
+        cabin.owner.isCustomized.Value = true;
+        return cabin.owner;
+    }
+
+    private static void StartHosting()
+    {
+        Game1.multiplayerMode = 2; // hosting
+        AccessTools.Method("StardewValley.Multiplayer:StartLocalMultiplayerServer").Invoke(AccessTools.Field(typeof(Game1), "multiplayer").GetValue(null), null); // no Steam lobby
+    }
+
+    private static string Warnings() => string.Join(", ", Game1.hudMessages.Select(p => string.Join(" ", p.message.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))).Where(p => p.Contains("Mega Kegs")));
+
+    /// <summary>Host a friend who doesn't have the mod.</summary>
+    private void TestWarning()
+    {
+        AddFriend(Game1.getFarm());
+        this.Do(60, StartHosting);
+        this.Tell("farm is ready");
+        this.WaitFor("the friend", () => Game1.getOnlineFarmers().Count > 1);
+        this.Do(120, () => { });
+        this.Do(1, () =>
+        {
+            this.Assert("co-op: warns the host about a friend without the mod", "Friend doesn't have Mega Kegs. If they hit one, it's destroyed with everything inside!", Warnings());
+            this.ScreenshotHud();
+        });
+        this.Tell("host is done");
+        this.Do(60, () => { });
+    }
+
+    private void TestHost()
+    {
+        Farm farm = Game1.getFarm();
+        Farmer friend = AddFriend(farm);
+        friend.farmingLevel.Value = 10;
+        friend.newLevels.Clear();
+
+        // far enough from the host that dropped items only go to the friend
+        Vector2 tile = FindClear(farm, 16, 5) + new Vector2(1, 2);
+        string[] names = { "friend loads", "host loads", "friend empties", "friend takes finished" };
+        for (int i = 0; i < names.Length; i++)
+            Place(farm, tile + new Vector2(i, 0), i == 1 ? Mega : Giant).modData["test"] = names[i];
+        Game1.warpFarmer("Farm", (int)tile.X + 13, (int)tile.Y, Game1.down);
+
+        this.Do(120, () =>
+        {
+            StartHosting();
+            foreach (var (name, count) in new[] { ("host loads", 999), ("friend empties", 100), ("friend takes finished", 100) })
+            {
+                Game1.player.Items[0] = ItemRegistry.Create("(O)268", count);
+                Game1.player.CurrentToolIndex = 0;
+                Click(name);
+            }
+            Finish("friend takes finished");
+        });
+        this.Tell("farm is ready");
+
+        this.WaitForFlag("friend loaded a keg");
+        this.Do(60, () => { });
+        this.Do(1, () =>
+        {
+            this.Assert("co-op: no warning about a friend with the mod", "", Warnings());
+            this.Assert("co-op: the host sees what the friend loaded", "348:268*100 busy", Contents("friend loads"));
+            this.Assert("co-op: the host sees the fruit inside too", "268*100", Describe(new[] { FindKeg("friend loads")!.lastInputItem.Value }));
+            Finish("friend loads");
+        });
+        this.Tell("host finished the keg");
+
+        this.WaitForFlag("friend is done");
+        this.Do(60, () => { });
+        this.Do(1, () =>
+        {
+            this.Assert("co-op: the friend's changes reach the host", "empty, gone, gone, gone", string.Join(", ", names.Select(p => Contents(p).Trim())));
+            this.Assert("co-op: the friend took everything once", "268*1099 348:268*200", Describe(Game1.getOnlineFarmers().Where(p => !p.IsMainPlayer).SelectMany(p => p.Items).Concat(farm.debris.Select(p => p.item)).Where(p => p is SObject { bigCraftable.Value: false })));
+        });
+        this.Tell("host is done");
+        this.Do(60, () => { });
+    }
+
+    private void TestGuest()
+    {
+        Farmer player = Game1.player;
+        Vector2 tile = FindKeg("friend loads")!.TileLocation;
+        Clear();
+        Game1.warpFarmer("Farm", (int)tile.X + 1, (int)tile.Y + 1, Game1.up);
+        this.WaitFor("the farm", () => Game1.currentLocation is Farm && Context.IsPlayerFree);
+        this.Do(60, () => { });
+        this.Do(1, () =>
+        {
+            this.Assert("co-op: joined as a farmhand", "False True", $"{Context.IsMainPlayer} {Context.IsMultiplayer}");
+            this.Assert("co-op: a level 10 farmhand knows every recipe", "True", Kegs.All(p => player.craftingRecipes.ContainsKey(p.Id[4..])).ToString());
+            this.Assert("co-op: the friend sees what the host loaded", " empty, 348:268*999 busy, 348:268*100 busy, 348:268*100 ready", string.Join(", ", new[] { "friend loads", "host loads", "friend empties", "friend takes finished" }.Select(Contents)));
+
+            player.CurrentToolIndex = 0;
+            player.Items[0] = ItemRegistry.Create("(O)268", 150);
+            Click("friend loads");
+            this.Assert("co-op: the friend loads 100 of 150", "348:268*100 busy | 268*50", $"{Contents("friend loads")} | {Loose()}");
+            Clear();
+        });
+        this.Tell("friend loaded a keg");
+
+        this.WaitForFlag("host finished the keg");
+        this.WaitFor("the finished keg", () => FindKeg("friend loads")!.readyForHarvest.Value);
+        this.Do(1, () =>
+        {
+            Click("friend loads");
+            this.Assert("co-op: the friend collects it", " empty | 348:268*100", $"{Contents("friend loads")} | {Loose()}");
+            Hit("host loads");
+        });
+        this.Do(120, () => { });
+        this.Do(1, () => this.Assert("co-op: the friend picks up the host's busy keg and gets the fruit", "gone | 268*999 348:268*100 DereckAn.MegaKegs_Keg999*1", $"{Contents("host loads")} | {Loose()}"));
+        this.Do(1, () => Hit("friend empties"));
+        this.Do(120, () => { });
+        this.Do(1, () =>
+        {
+            Hit("friend takes finished");
+            if (FindKeg("friend takes finished") != null) // the first hit may only drop the drinks
+                Hit("friend takes finished");
+        });
+        this.Do(120, () => { });
+        this.Do(1, () => this.Assert("co-op: nothing is lost or doubled", "268*1099 348:268*200 DereckAn.MegaKegs_Keg100*2 DereckAn.MegaKegs_Keg999*1", Loose()));
+        this.Tell("friend is done");
+        this.WaitForFlag("host is done");
+    }
+
+    /****
     ** Helpers
     ****/
     private void Log(string text) => this.Monitor.Log(text, LogLevel.Info);
@@ -342,6 +559,23 @@ public class TestDriver : Mod
         device.SetRenderTarget(null);
         Game1.viewport = viewport;
         using FileStream file = File.Create(Path.Combine(Path.GetDirectoryName(Constants.SavesPath)!, "kegs.png"));
+        target.SaveAsPng(file, target.Width, target.Height);
+    }
+
+    private void ScreenshotHud()
+    {
+        GraphicsDevice device = Game1.graphics.GraphicsDevice;
+        using RenderTarget2D target = new(device, Game1.uiViewport.Width, Game1.uiViewport.Height);
+        using SpriteBatch batch = new(device);
+        device.SetRenderTarget(target);
+        device.Clear(new Color(116, 170, 80));
+        batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        int height = 0;
+        for (int i = 0; i < Game1.hudMessages.Count; i++)
+            Game1.hudMessages[i].draw(batch, i, ref height);
+        batch.End();
+        device.SetRenderTarget(null);
+        using FileStream file = File.Create(Path.Combine(Path.GetDirectoryName(Constants.SavesPath)!, "warning.png"));
         target.SaveAsPng(file, target.Width, target.Height);
     }
 

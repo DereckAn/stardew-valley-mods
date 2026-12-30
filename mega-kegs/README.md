@@ -24,7 +24,11 @@ in the same time and for the same price as 100 normal kegs.
 - [Automate](https://www.nexusmods.com/stardewvalley/mods/1063) fills and empties them. It uses every stack
   of the same item and quality in a chest, but doesn't wait for more if there's less than the keg holds.
 
-In co-op, every player needs the mod. Co-op isn't tested yet.
+In co-op, every player needs the mod.
+
+> [!WARNING]
+> A player without the mod sees the new kegs as error items. If they hit one with a tool, the game destroys
+> it with everything inside. The host sees a warning when a player joins without the mod.
 
 ## Install
 
@@ -32,7 +36,8 @@ In co-op, every player needs the mod. Co-op isn't tested yet.
 2. Download `MegaKegs` from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases) and
    unzip it into the game's `Mods` folder.
 
-If you remove the mod, the kegs show as error items. They and their contents come back when you reinstall it.
+If you remove the mod, the kegs show as error items. They and their contents come back when you reinstall it,
+but don't hit them with a tool before that: the game destroys them.
 
 ## For developers
 
@@ -49,4 +54,4 @@ Their sprites are the game's own keg, recolored when the game starts, so the mod
 ### Test
 
 `test/run.sh <save folder>` runs the real game on temporary copies of a save, which takes about a minute.
-Add the path of a mods folder to test with those mods too.
+The co-op test connects two games on the same computer. Add the path of a mods folder to test with those mods too.

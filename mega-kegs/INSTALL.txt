@@ -16,9 +16,12 @@ USE
 - If you pick up a keg while it's working, you get the ingredients back.
 - Normal kegs aren't changed.
 
-CO-OP (not tested yet)
-Every player needs the mod.
+CO-OP
+Every player needs the mod. A player without it sees the new kegs as error items.
+If they hit one with a tool, the game destroys it with everything inside. The
+host sees a warning when a player joins without the mod.
 
 REMOVE
 Empty the new kegs first, then delete the folder. Any you leave placed show as
-error items, and come back with their contents if you reinstall the mod.
+error items, and come back with their contents if you reinstall the mod. Don't
+hit them before that, or the game destroys them.
