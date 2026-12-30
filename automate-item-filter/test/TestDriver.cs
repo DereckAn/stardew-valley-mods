@@ -48,6 +48,10 @@ public class TestDriver : Mod
     private IEnumerator<int>? Saving;
     private readonly Queue<(int Wait, Action Run)> Script = new();
 
+    /// <summary>What the script is waiting for, if anything.</summary>
+    private (string What, Func<bool> Ready)? WaitingFor;
+    private int WaitedTicks;
+
     private static readonly Stopwatch Timer = new();
     private static readonly Dictionary<object, List<double>> Times = new();
 
@@ -55,6 +59,11 @@ public class TestDriver : Mod
     {
         if (this.Mode == "")
             return; // never touch a farm unless run.sh started the game
+
+        // don't pause when another test's window is in front, also after the game resets its options
+        Harmony harmony = new("DereckAn.AutomateItemFilter.Tests");
+        harmony.Patch(AccessTools.Method(typeof(Options), nameof(Options.setToDefaults)), postfix: new HarmonyMethod(typeof(TestDriver), nameof(DontPause)));
+        helper.Events.GameLoop.GameLaunched += (_, _) => DontPause(Game1.options);
 
         helper.Events.GameLoop.UpdateTicked += (_, _) =>
         {
@@ -70,6 +79,8 @@ public class TestDriver : Mod
         };
     }
 
+    private static void DontPause(Options __instance) => __instance.pauseWhenOutOfFocus = false;
+
     private void Log(string text) => this.Monitor.Log(text, LogLevel.Info);
 
     private void Tick()
@@ -81,12 +92,31 @@ public class TestDriver : Mod
             this.Finish();
         }
 
+        if (this.WaitingFor is { } wait)
+        {
+            if (!wait.Ready())
+            {
+                if (++this.WaitedTicks > 60 * 40)
+                    throw new TimeoutException($"still waiting for: {wait.What}");
+                return;
+            }
+            this.WaitingFor = null;
+        }
+
         bool ready = this.Step == 0 ? Game1.activeClickableMenu is TitleMenu : Context.IsWorldReady;
         if (!ready || --this.Wait > 0 || (this.Step == 2 && this.Mode == "menu" && Game1.currentLocation is not StardewValley.Farm)) // still walking to the farm
             return;
 
         switch (this.Step++)
         {
+            case 0 when this.Mode == "guest":
+                if (!Join())
+                {
+                    this.Step = 0; // try again
+                    this.Wait = 10;
+                }
+                break;
+
             case 0:
                 SaveGame.Load(Path.GetFileName(Directory.GetDirectories(Constants.SavesPath).Single()));
                 Game1.exitActiveMenu();
@@ -100,6 +130,7 @@ public class TestDriver : Mod
                 else if (this.Mode == "reload")
                 {
                     this.Check("after reload: ");
+                    this.Assert("after reload: who can edit is kept", "True", HostOnly.ToString());
                     Find(0, "chest").Single().GetItemsForPlayer().Add(Make("348:398*7"));
                 }
                 else if (this.Mode == "speed")
@@ -110,6 +141,10 @@ public class TestDriver : Mod
                     this.BuildNightTest(helper: this.Helper);
                 else if (this.Mode is "settings" or "removed")
                     this.BuildSettingsTest();
+                else if (this.Mode == "host")
+                    this.BuildHostTest();
+                else if (this.Mode == "guest")
+                    this.BuildGuestTest();
                 this.Wait = 190; // three Automate cycles
                 break;
 
@@ -123,6 +158,7 @@ public class TestDriver : Mod
                 if (this.Mode == "rules")
                 {
                     this.Check("");
+                    Game1.getFarm().modData["DereckAn.AutomateItemFilter/HostOnly"] = "true";
                     this.Saving = SaveGame.Save();
                     return;
                 }
@@ -138,6 +174,38 @@ public class TestDriver : Mod
         }
     }
 
+    /// <summary>Open or close the menu of the bin the player is facing.</summary>
+    private void PressHotkey() // SMAPI can't fake key events, so mark the key as pressed and call the mod's handler
+    {
+        var states = (IDictionary<SButton, SButtonState>)AccessTools.Property(Game1.input.GetType(), "ButtonStates").GetValue(Game1.input)!;
+        states[SButton.R] = SButtonState.Pressed;
+        object info = this.Helper.ModRegistry.Get("DereckAn.AutomateItemFilter")!;
+        object mod = AccessTools.Property(info.GetType(), "Mod").GetValue(info)!;
+        object cursor = AccessTools.Property(Game1.input.GetType(), "CursorPosition").GetValue(Game1.input)!;
+        object args = AccessTools.GetDeclaredConstructors(typeof(ButtonsChangedEventArgs)).Single().Invoke(new[] { cursor, Game1.input });
+        AccessTools.Method(mod.GetType(), "OnButtonsChanged").Invoke(mod, new[] { null, args });
+        states.Remove(SButton.R);
+    }
+    private static IClickableMenu Menu() => Game1.activeClickableMenu ?? throw new Exception($"the menu isn't open (at {Game1.currentLocation.Name} {Game1.player.Tile}, free: {Context.IsPlayerFree}, window active: {Game1.game1.IsActive})");
+    private static void Click(string area, int slot)
+    {
+        var bounds = (Rectangle)AccessTools.Method(Menu().GetType(), area).Invoke(Menu(), new object[] { slot })!;
+        Menu().receiveLeftClick(bounds.Center.X, bounds.Center.Y);
+    }
+    private static void ClickItem(int slot)
+    {
+        var inventory = (InventoryMenu)AccessTools.Field(Menu().GetType(), "Inventory").GetValue(Menu())!;
+        Menu().receiveLeftClick(inventory.inventory[slot].bounds.Center.X, inventory.inventory[slot].bounds.Center.Y);
+    }
+    private static void ClickAccess()
+    {
+        var bounds = (Rectangle)AccessTools.Property(Menu().GetType(), "AccessArea").GetValue(Menu())!;
+        Menu().receiveLeftClick(bounds.Center.X, bounds.Center.Y);
+    }
+
+    private static string RulesOf(Chest bin) => bin.modData.TryGetValue("DereckAn.AutomateItemFilter/Rules", out string rules) ? rules : "none";
+    private static bool HostOnly => Game1.getFarm().modData.ContainsKey("DereckAn.AutomateItemFilter/HostOnly");
+
     /// <summary>Open a bin's menu with the hotkey, click through it, and check the saved rules and what gets sold.</summary>
     private void BuildMenuTest()
     {
@@ -151,30 +219,8 @@ public class TestDriver : Mod
         Game1.warpFarmer("Farm", (int)tile.X, (int)tile.Y + 1, Game1.up);
 
         void Then(int wait, Action run) => this.Script.Enqueue((wait, run));
-        void PressHotkey() // SMAPI can't fake key events, so mark the key as pressed and call the mod's handler
-        {
-            var states = (IDictionary<SButton, SButtonState>)AccessTools.Property(Game1.input.GetType(), "ButtonStates").GetValue(Game1.input)!;
-            states[SButton.R] = SButtonState.Pressed;
-            object info = this.Helper.ModRegistry.Get("DereckAn.AutomateItemFilter")!;
-            object mod = AccessTools.Property(info.GetType(), "Mod").GetValue(info)!;
-            object cursor = AccessTools.Property(Game1.input.GetType(), "CursorPosition").GetValue(Game1.input)!;
-            object args = AccessTools.GetDeclaredConstructors(typeof(ButtonsChangedEventArgs)).Single().Invoke(new[] { cursor, Game1.input });
-            AccessTools.Method(mod.GetType(), "OnButtonsChanged").Invoke(mod, new[] { null, args });
-            states.Remove(SButton.R);
-        }
-        IClickableMenu Menu() => Game1.activeClickableMenu ?? throw new Exception($"the menu isn't open (at {Game1.currentLocation.Name} {Game1.player.Tile}, free: {Context.IsPlayerFree}, window active: {Game1.game1.IsActive}, bin at {tile}, locked: {bin.GetMutex().IsLocked()})");
-        void Click(string area, int slot)
-        {
-            var bounds = (Rectangle)AccessTools.Method(Menu().GetType(), area).Invoke(Menu(), new object[] { slot })!;
-            Menu().receiveLeftClick(bounds.Center.X, bounds.Center.Y);
-        }
-        void ClickItem(int slot)
-        {
-            var inventory = (InventoryMenu)AccessTools.Field(Menu().GetType(), "Inventory").GetValue(Menu())!;
-            Menu().receiveLeftClick(inventory.inventory[slot].bounds.Center.X, inventory.inventory[slot].bounds.Center.Y);
-        }
         void Repeat(int times, Action run) { for (int i = 0; i < times; i++) run(); }
-        void AssertRules(string name, string expected) => this.Assert("menu: " + name, expected, bin.modData.TryGetValue("DereckAn.AutomateItemFilter/Rules", out string rules) ? rules : "none");
+        void AssertRules(string name, string expected) => this.Assert("menu: " + name, expected, RulesOf(bin));
 
         const string grapeWine = """[{"Item":"(O)348","Flavor":"398"}]""", anyWine = """[{"Item":"(O)348"}]""";
         Then(5, PressHotkey);
@@ -212,6 +258,12 @@ public class TestDriver : Mod
             Repeat(2, () => Click("QualityArea", 2));
             Repeat(3, () => Click("QualityArea", 3));
             this.Screenshot("rules");
+            bool before = HostOnly;
+            ClickAccess();
+            bool after = HostOnly;
+            this.Screenshot("host-only");
+            ClickAccess();
+            this.Assert("menu: the button switches who can edit", "False True False", $"{before} {after} {HostOnly}");
         });
         Then(5, () =>
         {
@@ -290,6 +342,155 @@ public class TestDriver : Mod
             Game1.NewDay(0);
             this.Wait = int.MaxValue;
         }));
+    }
+
+    /****
+    ** Co-op: two games on this computer, which tell each other when they're done with a step
+    ****/
+    private static string FlagPath(string name) => Path.Combine(Environment.GetEnvironmentVariable("COOP_DIR")!, name);
+    private void Tell(string name) => this.Script.Enqueue((1, () => File.WriteAllText(FlagPath(name), "")));
+    private void WaitFor(string what, Func<bool> ready) => this.Script.Enqueue((1, () =>
+    {
+        this.WaitingFor = (what, ready);
+        this.WaitedTicks = 0;
+    }));
+    private void WaitForFlag(string name) => this.WaitFor(name, () => File.Exists(FlagPath(name)));
+    private void OpenMenu()
+    {
+        this.Script.Enqueue((1, this.PressHotkey));
+        this.WaitFor("the menu to open", () => Game1.activeClickableMenu?.GetType().Name == "RulesMenu");
+    }
+    private void CloseMenu() => this.Script.Enqueue((10, () => Menu().exitThisMenu()));
+
+    /// <summary>Join the other game like a player does from the co-op menu.</summary>
+    /// <returns>Whether the player picked a character.</returns>
+    private static bool Join()
+    {
+        if (!File.Exists(FlagPath("farm is ready")))
+            return false;
+        if (TitleMenu.subMenu is not FarmhandMenu menu)
+        {
+            // through the game's own method, where SMAPI adds its part of the connection
+            object client = AccessTools.Method("StardewValley.Multiplayer:InitClient").Invoke(AccessTools.Field(typeof(Game1), "multiplayer").GetValue(null), new object[] { new StardewValley.Network.LidgrenClient("127.0.0.1") })!;
+            TitleMenu.subMenu = new FarmhandMenu((StardewValley.Network.Client)client);
+            return false;
+        }
+        var slots = (System.Collections.IList)AccessTools.Property(typeof(LoadGameMenu), "MenuSlots").GetValue(menu)!;
+        if (slots.Count == 0)
+            return false;
+        ((LoadGameMenu.MenuSlot)slots[0]!).Activate();
+        return true;
+    }
+
+    private void BuildHostTest()
+    {
+        Farm farm = Game1.getFarm();
+        farm.buildStructure("Cabin", FindClear(farm, 7, 7) + new Vector2(1, 2), Game1.player, out var building, magicalConstruction: true, skipSafetyChecks: true);
+        var cabin = (StardewValley.Locations.Cabin)building.GetIndoors();
+        if (!cabin.HasOwner)
+            cabin.CreateFarmhand();
+        cabin.owner.Name = "Friend";
+        cabin.owner.isCustomized.Value = true;
+
+        Vector2 tile = FindClear(farm, 6, 5) + new Vector2(2, 2);
+        Chest bin = Place(farm, tile, "248", Chest.SpecialChestTypes.MiniShippingBin, 0, "bin0", "");
+        Chest chest = Place(farm, tile + new Vector2(1, 0), "130", Chest.SpecialChestTypes.None, 0, "chest", "348:398*5 344:398*4 390*3");
+        Game1.warpFarmer("Farm", (int)tile.X, (int)tile.Y - 1, Game1.down);
+        string Contents() => $"{Describe(new[] { chest })} | {Describe(new[] { bin })}";
+
+        const string wine = """[{"Item":"(O)348","Flavor":"398"}]""", wineAndJelly = """[{"Item":"(O)348","Flavor":"398"},{"Item":"(O)344","Flavor":"398"}]""";
+        this.Script.Enqueue((120, () =>
+        {
+            Game1.multiplayerMode = 2; // hosting
+            AccessTools.Method("StardewValley.Multiplayer:StartLocalMultiplayerServer").Invoke(AccessTools.Field(typeof(Game1), "multiplayer").GetValue(null), null); // no Steam lobby
+        }));
+        this.Tell("farm is ready");
+
+        this.WaitForFlag("friend added a rule");
+        this.WaitFor("the friend's rule", () => RulesOf(bin) == wine);
+        this.Script.Enqueue((150, () => { }));
+        this.Script.Enqueue((1, this.PressHotkey));
+        this.Script.Enqueue((60, () => { }));
+        this.Script.Enqueue((1, () =>
+        {
+            this.Assert("co-op: the friend's rule reaches the host", wine, RulesOf(bin));
+            this.Assert("co-op: nothing is sold while the friend has the menu open", "344:398*4 348:398*5 390*3 | ", Contents());
+            this.Assert("co-op: the host can't open it at the same time", "True none", $"{bin.GetMutex().IsLocked()} {Game1.activeClickableMenu?.GetType().Name ?? "none"}");
+        }));
+        this.Tell("host tried");
+        this.WaitForFlag("friend closed the menu");
+        this.Script.Enqueue((200, () => { }));
+        this.Script.Enqueue((1, () => this.Assert("co-op: the friend's rule sells wine", "344:398*4 390*3 | 348:398*5", Contents())));
+
+        this.OpenMenu();
+        this.Script.Enqueue((5, ClickAccess));
+        this.CloseMenu();
+        this.Tell("only the host can edit");
+        this.WaitForFlag("friend tried to edit");
+        this.Script.Enqueue((60, () => { }));
+        this.Script.Enqueue((1, () => this.Assert("co-op: host only, the friend changed nothing", $"{wine} True", $"{RulesOf(bin)} {HostOnly}")));
+
+        this.OpenMenu();
+        this.Script.Enqueue((5, ClickAccess));
+        this.CloseMenu();
+        this.Tell("everyone can edit");
+        this.WaitForFlag("friend added another rule");
+        this.WaitFor("the friend's second rule", () => RulesOf(bin) == wineAndJelly);
+        this.Script.Enqueue((200, () => { }));
+        this.Script.Enqueue((1, () => this.Assert("co-op: everyone, the friend's new rule sells jelly", "390*3 | 344:398*4 348:398*5", Contents())));
+    }
+
+    private void BuildGuestTest()
+    {
+        Farmer player = Game1.player;
+        Chest bin = Find(0, "bin0").Single();
+        for (int i = 0; i < player.Items.Count; i++)
+            player.Items[i] = i == 0 ? Make("348:398*1") : i == 1 ? Make("344:398*1") : null;
+        Game1.warpFarmer("Farm", (int)bin.TileLocation.X, (int)bin.TileLocation.Y + 1, Game1.up);
+        this.WaitFor("the farm", () => Game1.currentLocation is Farm && Context.IsPlayerFree);
+        this.Script.Enqueue((60, () => { }));
+        this.Script.Enqueue((1, () =>
+        {
+            bin = Find(0, "bin0").Single();
+            this.Assert("co-op: joined as a farmhand", "False True", $"{Context.IsMainPlayer} {Context.IsMultiplayer}");
+        }));
+
+        this.OpenMenu();
+        this.Script.Enqueue((5, () => ClickItem(0)));
+        this.Tell("friend added a rule");
+        this.WaitForFlag("host tried");
+        this.CloseMenu();
+        this.Tell("friend closed the menu");
+
+        this.WaitForFlag("only the host can edit");
+        this.WaitFor("the host's choice", () => HostOnly);
+        this.OpenMenu();
+        this.Script.Enqueue((30, () =>
+        {
+            string before = RulesOf(bin);
+            this.Screenshot("friend-host-only");
+            ClickItem(1);
+            foreach (string area in new[] { "NameArea", "QualityArea", "MoreArea", "LessArea", "RemoveArea" })
+                Click(area, 0);
+            ClickAccess();
+            this.Assert("co-op: host only, the friend sees the rules but can't change them", "[{\"Item\":\"(O)348\",\"Flavor\":\"398\"}] True True", $"{RulesOf(bin)} {before == RulesOf(bin)} {HostOnly}");
+        }));
+        this.CloseMenu();
+        this.Tell("friend tried to edit");
+
+        this.WaitForFlag("everyone can edit");
+        this.WaitFor("the host's second choice", () => !HostOnly);
+        this.OpenMenu();
+        this.Script.Enqueue((30, () =>
+        {
+            this.Screenshot("friend-everyone");
+            ClickAccess();
+            this.Assert("co-op: the friend can't choose who edits", "False", HostOnly.ToString());
+            ClickItem(1);
+        }));
+        this.CloseMenu();
+        this.Tell("friend added another rule");
+        this.Script.Enqueue((60, () => { }));
     }
 
     /// <summary>Change Automate's settings during the game, break the patch like an Automate update could, or play without the mod.</summary>

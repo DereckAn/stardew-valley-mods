@@ -18,8 +18,10 @@ USE
 - The normal shipping bin is not filtered: Automate sells everything from chests
   connected to it.
 
-CO-OP (not tested yet)
-The host needs the mod. Other players only need the mod to edit rules.
+CO-OP
+The host needs the mod. Other players only need the mod and Automate to see or
+edit rules. The host can choose who can edit with the button at the top of the
+menu: everyone, or only the host.
 
 REMOVE
 Delete the folder. Automate fills mini shipping bins like before. If you changed

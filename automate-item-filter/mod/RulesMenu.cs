@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Menus;
 using StardewValley.Objects;
@@ -19,6 +20,9 @@ public class RulesMenu : IClickableMenu
     {
         public string Name { get; } = GetName(Rule, Sample);
     }
+
+    /// <summary>The farm's mod data key which is set when only the host can edit rules. The game saves mod data with the farm and syncs it in co-op.</summary>
+    private const string HostOnlyKey = "DereckAn.AutomateItemFilter/HostOnly";
 
     private const int VisibleRows = 4;
     private const int RowHeight = 64;
@@ -56,6 +60,22 @@ public class RulesMenu : IClickableMenu
         Game1.playSound("bigSelect");
     }
 
+    /// <summary>Whether only the host can edit the rules of every bin on the farm.</summary>
+    private static bool HostOnly
+    {
+        get => Game1.getFarm().modData.ContainsKey(HostOnlyKey);
+        set
+        {
+            if (value)
+                Game1.getFarm().modData[HostOnlyKey] = "true";
+            else
+                Game1.getFarm().modData.Remove(HostOnlyKey);
+        }
+    }
+
+    /// <summary>Whether this player can edit rules. The host can change it while the menu is open.</summary>
+    private static bool CanEdit => Context.IsMainPlayer || !HostOnly;
+
     /****
     ** Layout
     ****/
@@ -69,7 +89,7 @@ public class RulesMenu : IClickableMenu
         this.xPositionOnScreen = (Game1.uiViewport.Width - this.width) / 2;
         this.yPositionOnScreen = Math.Max(0, (Game1.uiViewport.Height - this.height) / 2);
         this.initializeUpperRightCloseButton();
-        this.Inventory = new InventoryMenu(this.xPositionOnScreen + (this.width - 12 * 64) / 2, this.RowsTop + VisibleRows * RowHeight + HintHeight, playerInventory: true, highlightMethod: item => item != null && item.canBeShipped(), capacity: slots, rows: inventoryRows);
+        this.Inventory = new InventoryMenu(this.xPositionOnScreen + (this.width - 12 * 64) / 2, this.RowsTop + VisibleRows * RowHeight + HintHeight, playerInventory: true, highlightMethod: item => CanEdit && item != null && item.canBeShipped(), capacity: slots, rows: inventoryRows);
     }
 
     private int RowsTop => this.yPositionOnScreen + Pad + 56;
@@ -80,6 +100,7 @@ public class RulesMenu : IClickableMenu
     private Rectangle KeepArea(int slot) => this.Area(slot, 608, 144);
     private Rectangle MoreArea(int slot) => this.Area(slot, 752, 40, 40);
     private Rectangle RemoveArea(int slot) => this.Area(slot, 816, 48);
+    private Rectangle AccessArea => new(this.xPositionOnScreen + this.width - Pad - 128 - 312, this.yPositionOnScreen + Pad, 312, 48);
     private Rectangle ScrollUpArea => new(this.xPositionOnScreen + this.width - Pad - 104, this.yPositionOnScreen + Pad, 44, 48);
     private Rectangle ScrollDownArea => new(this.xPositionOnScreen + this.width - Pad - 48, this.yPositionOnScreen + Pad, 44, 48);
     private int MaxScroll => Math.Max(0, this.Rows.Count - VisibleRows);
@@ -100,6 +121,13 @@ public class RulesMenu : IClickableMenu
             this.receiveScrollWheelAction(1);
         else if (this.ScrollDownArea.Contains(x, y))
             this.receiveScrollWheelAction(-1);
+        else if (Context.IsMainPlayer && this.AccessArea.Contains(x, y))
+        {
+            HostOnly = !HostOnly;
+            Game1.playSound("smallSelect");
+        }
+        else if (!CanEdit)
+            return;
         else if (this.Inventory.getItemAt(x, y) is { } item)
             this.Add(item);
         else
@@ -140,6 +168,10 @@ public class RulesMenu : IClickableMenu
         base.performHoverAction(x, y);
         this.HoverText = "";
 
+        if (!CanEdit)
+            return;
+        if (Context.IsMainPlayer && this.AccessArea.Contains(x, y))
+            this.HoverText = "Who can edit the rules of every bin on this farm";
         if (this.Inventory.getItemAt(x, y) is { } item)
             this.HoverText = item.canBeShipped() ? $"Sell {item.DisplayName}" : $"{item.DisplayName} can't be sold in a bin";
 
@@ -283,9 +315,11 @@ public class RulesMenu : IClickableMenu
 
         drawTextureBox(b, this.xPositionOnScreen, this.yPositionOnScreen, this.width, this.height, Color.White);
         Utility.drawTextWithShadow(b, "This bin sells", Game1.dialogueFont, new Vector2(this.xPositionOnScreen + Pad, this.yPositionOnScreen + Pad), Game1.textColor);
+        if (Context.IsMainPlayer)
+            this.DrawButton(b, this.AccessArea, HostOnly ? "Only the host can edit" : "Everyone can edit");
 
         if (this.Rows.Count == 0)
-            Utility.drawTextWithShadow(b, "Nothing yet. Click an item below to sell it.", Game1.smallFont, new Vector2(this.xPositionOnScreen + Pad, this.RowsTop + 16), Game1.textColor);
+            Utility.drawTextWithShadow(b, CanEdit ? "Nothing yet. Click an item below to sell it." : "Nothing yet.", Game1.smallFont, new Vector2(this.xPositionOnScreen + Pad, this.RowsTop + 16), Game1.textColor);
         for (int slot = 0; slot < VisibleRows && this.Scroll + slot < this.Rows.Count; slot++)
             this.DrawRow(b, slot, this.Rows[this.Scroll + slot]);
 
@@ -295,7 +329,7 @@ public class RulesMenu : IClickableMenu
             b.Draw(Game1.mouseCursors, this.ScrollDownArea, new Rectangle(421, 472, 11, 12), Color.White * (this.Scroll < this.MaxScroll ? 1f : 0.3f));
         }
 
-        Utility.drawTextWithShadow(b, "Click an item to add it. Anything not listed stays in the chests.", Game1.smallFont, new Vector2(this.Inventory.xPositionOnScreen, this.Inventory.yPositionOnScreen - 60), Game1.textColor);
+        Utility.drawTextWithShadow(b, CanEdit ? "Click an item to add it. Anything not listed stays in the chests." : "Only the host can edit the rules on this farm.", Game1.smallFont, new Vector2(this.Inventory.xPositionOnScreen, this.Inventory.yPositionOnScreen - 60), Game1.textColor);
         this.Inventory.draw(b);
 
         base.draw(b);
@@ -323,9 +357,11 @@ public class RulesMenu : IClickableMenu
         }
 
         // keep
+        DrawCentered(b, this.KeepArea(slot), $"Keep {rule.Keep}");
+        if (!CanEdit)
+            return;
         b.Draw(Game1.mouseCursors, this.LessArea(slot), new Rectangle(177, 345, 7, 8), Color.White * (rule.Keep > 0 ? 1f : 0.3f));
         b.Draw(Game1.mouseCursors, this.MoreArea(slot), new Rectangle(184, 345, 7, 8), Color.White * (rule.Keep < KeepSteps[^1] ? 1f : 0.3f));
-        DrawCentered(b, this.KeepArea(slot), $"Keep {rule.Keep}");
 
         // remove
         b.Draw(Game1.mouseCursors, this.RemoveArea(slot), new Rectangle(337, 494, 12, 12), Color.White);
@@ -333,7 +369,7 @@ public class RulesMenu : IClickableMenu
 
     private void DrawButton(SpriteBatch b, Rectangle area, string text)
     {
-        bool hovered = area.Contains(Game1.getMouseX(true), Game1.getMouseY(true));
+        bool hovered = CanEdit && area.Contains(Game1.getMouseX(true), Game1.getMouseY(true));
         drawTextureBox(b, Game1.mouseCursors, new Rectangle(432, 439, 9, 9), area.X, area.Y, area.Width, area.Height, hovered ? Color.Wheat : Color.White, 4f, drawShadow: false);
         DrawCentered(b, area, text);
     }

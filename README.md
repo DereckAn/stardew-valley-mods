@@ -37,7 +37,7 @@ You don't need to install .NET or build anything.
 | Mod | Who needs it | Tested in co-op |
 |---|---|---|
 | Greenhouse Colors | Every player, to see the colors | Yes |
-| Automate Item Filter | The host, and anyone who edits rules | Not yet |
+| Automate Item Filter | The host, and anyone who edits rules | Yes |
 | Mega Kegs | Every player | Not yet |
 
 ## For developers
