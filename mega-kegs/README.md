@@ -33,8 +33,8 @@ In co-op, every player needs the mod.
 ## Install
 
 1. Install [SMAPI](https://smapi.io).
-2. Download `MegaKegs` from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases) and
-   unzip it into the game's `Mods` folder.
+2. Download `MegaKegs` from [Nexus Mods](https://www.nexusmods.com/stardewvalley/mods/58128) or
+   [Releases](https://github.com/DereckAn/stardew-valley-mods/releases), and unzip it into the game's `Mods` folder.
 
 If you remove the mod, the kegs show as error items. They and their contents come back when you reinstall it,
 but don't hit them with a tool before that: the game destroys them.

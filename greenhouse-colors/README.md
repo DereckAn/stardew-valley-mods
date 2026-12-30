@@ -22,8 +22,8 @@ This picture also uses mods that recolor the scenery.
 
 1. Install [SMAPI](https://smapi.io) and
    [Content Patcher](https://www.nexusmods.com/stardewvalley/mods/1915) 2.8.0 or later.
-2. Download `GreenhouseColors` from [Releases](https://github.com/DereckAn/stardew-valley-mods/releases)
-   and unzip it into the game's `Mods` folder.
+2. Download `GreenhouseColors` from [Nexus Mods](https://www.nexusmods.com/stardewvalley/mods/58123)
+   or [Releases](https://github.com/DereckAn/stardew-valley-mods/releases), and unzip it into the game's `Mods` folder.
 
 In co-op, every player needs it to see the colors.
 
