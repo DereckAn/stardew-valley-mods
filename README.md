@@ -53,5 +53,6 @@ Each C# mod has a `test/run.sh` that runs the real game on a temporary copy of a
 
 ## License
 
-[MIT](LICENSE) for the mods. The pictures show art from Stardew Valley, which belongs to ConcernedApe, and
+All rights reserved. You can use the mods in your own game, but ask before you change or reuse them. See the
+[license](LICENSE) for the details. The pictures show art from Stardew Valley, which belongs to ConcernedApe, and
 from other mods. This project isn't affiliated with ConcernedApe.
