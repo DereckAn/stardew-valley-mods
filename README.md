@@ -1,6 +1,6 @@
 # Stardew Valley mods
 
-Four mods for Stardew Valley 1.6.15 on computers, tested on a Mac. Each one works on its own.
+Five mods for Stardew Valley 1.6.15 on computers, tested on a Mac. Each one works on its own.
 
 ## [Greenhouse Colors](greenhouse-colors/)
 
@@ -28,6 +28,12 @@ Lets friends join very large farms through Steam, instead of being disconnected 
 
 <img src="big-farm-join/progress.png" width="440" alt="The joining screen, with how much of the farm has loaded">
 
+## [Smooth Tractor](smooth-tractor/)
+
+Stops the freezes when [Tractor Mod](https://www.nexusmods.com/stardewvalley/mods/1401) harvests or waters a lot of land at once.
+
+<img src="smooth-tractor/harvest.png" width="640" alt="Blueberries flying from the whole field to the tractor">
+
 ## Install
 
 1. Install [SMAPI](https://smapi.io) 4.1.10 or later.
@@ -48,6 +54,7 @@ You don't need to install .NET or build anything.
 | Automate Item Filter | The host, and anyone who edits rules | Yes |
 | Mega Kegs | Every player ([important](mega-kegs/#use)) | Yes |
 | Big Farm Join | The host and the friend who joins | On one computer, not yet over the internet |
+| Smooth Tractor | Everyone who drives a tractor | On one computer, not yet over the internet |
 
 ## For developers
 

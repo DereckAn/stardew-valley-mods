@@ -1,0 +1,11 @@
+{
+  "Name": "Smooth Tractor",
+  "Author": "DereckAn",
+  "Version": "0.1.0",
+  "Description": "Stops the freezes when Tractor Mod harvests or waters a lot of land at once.",
+  "UniqueID": "DereckAn.SmoothTractor",
+  "EntryDll": "SmoothTractor.dll",
+  "MinimumApiVersion": "4.1.10",
+  "UpdateKeys": [],
+  "Dependencies": [ { "UniqueID": "Pathoschild.TractorMod" } ]
+}

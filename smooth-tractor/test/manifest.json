@@ -1,0 +1,9 @@
+{
+  "Name": "Smooth Tractor Tests",
+  "Author": "DereckAn",
+  "Version": "0.1.0",
+  "Description": "Changes and saves the loaded farm, then quits. Only for run.sh, never for a real save.",
+  "UniqueID": "DereckAn.SmoothTractor.Tests",
+  "EntryDll": "TestDriver.dll",
+  "MinimumApiVersion": "4.1.10"
+}

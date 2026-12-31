@@ -8,6 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 dotnet build automate-item-filter/mod -v q --nologo --no-incremental -p:DebugType=none -p:OutputPath="$tmp/AutomateItemFilter/"
 dotnet build mega-kegs/mod -v q --nologo --no-incremental -p:DebugType=none -p:OutputPath="$tmp/MegaKegs/"
 dotnet build big-farm-join/mod -v q --nologo --no-incremental -p:DebugType=none -p:OutputPath="$tmp/BigFarmJoin/"
+dotnet build smooth-tractor/mod -v q --nologo --no-incremental -p:DebugType=none -p:OutputPath="$tmp/SmoothTractor/"
 cp -R greenhouse-colors/pack "$tmp/[CP] Greenhouse Colors"
 
 pack() { # mod, its folder name in Mods, zip name
@@ -24,3 +25,4 @@ pack automate-item-filter AutomateItemFilter AutomateItemFilter
 pack greenhouse-colors "[CP] Greenhouse Colors" GreenhouseColors
 pack mega-kegs MegaKegs MegaKegs
 pack big-farm-join BigFarmJoin BigFarmJoin
+pack smooth-tractor SmoothTractor SmoothTractor
