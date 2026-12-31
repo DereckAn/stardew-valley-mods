@@ -11,6 +11,8 @@ Put the SmoothTractor folder in the game's Mods folder. There's nothing to set u
 USE
 Use the tractor like always. The drops appear next to it in full stacks, with
 the same items, quality and XP. If your bag is full, they wait on the ground.
+The items that fly to you are only pictures. To turn them off, set FlyingItems
+to false in config.json, which appears after you start the game once.
 
 CO-OP
 Everyone who drives a tractor needs the mod.

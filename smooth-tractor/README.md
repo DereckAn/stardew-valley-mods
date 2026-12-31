@@ -5,7 +5,9 @@ land at once, without lowering its distance.
 
 With a distance of 16, the tractor works on 1,089 tiles in a single moment. A field of blueberries drops about
 3,300 single berries, and the game moves, collects and sends each one to the other players on its own. This mod drops
-a few full stacks instead.
+a few full stacks instead, and shows some of the items flying to you.
+
+![Blueberries flying from the whole field to the tractor](harvest.png)
 
 One action on a 33×33 field, in co-op through Steam:
 
@@ -24,9 +26,14 @@ One action on a 33×33 field, in co-op through Steam:
 There's nothing to set up. Use the tractor like always.
 
 - You get the same items, quality and XP. The drops appear next to the tractor, in stacks.
+- The items that fly to you are only pictures, up to 150 at a time. The real ones are in the stacks. Other players don't
+  see the pictures.
 - If your bag is full, the stacks wait on the ground.
 - Every tile is watered, but only some of the splashes are shown.
 - Small areas, and everything you do without the tractor, look like before.
+
+To turn off the flying items, set `FlyingItems` to `false` in the mod's `config.json`, which appears after you start the
+game once.
 
 In co-op, everyone who drives a tractor needs the mod.
 
@@ -53,6 +60,8 @@ into the game's `Mods` folder as `SmoothTractor`.
 While Tractor Mod works, or a tree it cut lands, a Harmony patch points the location's list of drops to a temporary
 one. After that, equal items are stacked and go in the real list. This covers every way the game creates drops.
 Artifacts and quest items stay as they are, because they do more when they're picked up.
+
+The flying items are in `FlyingItems.cs`. They're drawn on the screen and never touch the real ones.
 
 ### Test
 

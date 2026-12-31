@@ -28,6 +28,9 @@ public class TestDriver : Mod
     private static readonly bool KeepFarm = Environment.GetEnvironmentVariable("TEST_KEEP_FARM") == "1";
     private static readonly string[] Jobs = (Environment.GetEnvironmentVariable("TEST_JOBS") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
+    /// <summary>The most flying pictures at the same time during a job.</summary>
+    private int MostFlying;
+
     /// <summary>Whether this player drives the tractor.</summary>
     private static readonly bool Driving = Role == Environment.GetEnvironmentVariable("TEST_DRIVER");
     private static readonly bool Solo = Environment.GetEnvironmentVariable("TEST_SOLO") == "1";
@@ -77,6 +80,8 @@ public class TestDriver : Mod
         return false;
     }
 
+    private int Flying => this.HasMod && AccessTools.Field("SmoothTractor.ModEntry:Flying").GetValue(null) is { } flying ? (int)AccessTools.Property(flying.GetType(), "Count").GetValue(flying)! : 0;
+
     private void Tick()
     {
         try
@@ -84,6 +89,8 @@ public class TestDriver : Mod
             long now = Stopwatch.GetTimestamp();
             this.Frames.Add((now - this.LastTick) * 1000.0 / Stopwatch.Frequency);
             this.LastTick = now;
+            Game1.gameTimeInterval = 0; // stop the clock, because other mods can harvest the field when the time changes
+            this.MostFlying = Math.Max(this.MostFlying, this.Flying);
 
             this.Script ??= this.Run().GetEnumerator();
             if (this.Ready != null && !this.Ready())
@@ -139,6 +146,9 @@ public class TestDriver : Mod
         foreach (string job in Jobs)
         {
             if (Driving)
+                ClearLand();
+            yield return Wait(60); // other mods can harvest the field when objects change, so don't plant yet
+            if (Driving)
                 Prepare(job);
             yield return Wait(180); // let the other game get the field
             SkipEvents();
@@ -148,12 +158,13 @@ public class TestDriver : Mod
                 yield return step;
 
             this.Frames.Clear();
-            (Made, Dropped, Bytes) = (0, 0, 0);
+            (Made, Dropped, Bytes, this.MostFlying) = (0, 0, 0, 0);
             int before = Driving ? Game1.player.experiencePoints.Sum() : 0;
             if (Driving)
                 Hold(job);
             long items = Driving ? Items() : 0;
-            yield return Wait(60 * 5);
+            int ticks = 0;
+            yield return () => { if (Driving) this.SkipEvents(); return ++ticks > 60 * 5; };
             int left = -1, quiet = 0;
             if (Driving)
                 yield return () => { SkipEvents(); int n = Game1.getFarm().debris.Count; quiet = n == left ? quiet + 1 : 0; left = n; return quiet > (job == "trees" ? 240 : 60); }; // until everything is picked up, and the trees have fallen
@@ -170,6 +181,12 @@ public class TestDriver : Mod
                 this.Assert($"{job}: no item lost or doubled", Made.ToString(), Dropped.ToString());
             if (Driving && this.HasMod && Made > 0)
                 this.Assert($"{job}: all in the bag or on the ground", Made.ToString(), (Items() - items).ToString());
+            if (this.HasMod)
+            {
+                // the full bag has room for nine berries of one quality
+                this.Assert($"{job}: flying pictures ({this.MostFlying})", "True", (!Driving || job == "water" ? this.MostFlying == 0 : this.MostFlying > 0 && this.MostFlying <= (job == "fullbag" ? 9 : 150)).ToString());
+                this.Assert($"{job}: no picture stays", "0", this.Flying.ToString());
+            }
             if (Driving && job == "water")
                 this.Log($"COUNT water: {Game1.getFarm().terrainFeatures.Values.OfType<HoeDirt>().Count(p => p.crop != null && p.state.Value == 1 && Near(p.Tile))} wet tiles");
             if (Driving && job == "harvest") // with a full bag, the game itself loses berries at the edge of the map
@@ -240,8 +257,7 @@ public class TestDriver : Mod
 
     private static bool Near(Vector2 tile) => Math.Abs(tile.X - Game1.player.TilePoint.X) <= 16 && Math.Abs(tile.Y - Game1.player.TilePoint.Y) <= 16;
 
-    /// <summary>Fill the tractor's whole area with something to work on.</summary>
-    private static void Prepare(string job)
+    private static void ClearLand()
     {
         Farm farm = Game1.getFarm();
         for (int i = 0; i < Game1.player.Items.Count; i++)
@@ -249,14 +265,22 @@ public class TestDriver : Mod
         farm.debris.Clear();
         farm.resourceClumps.Clear();
         farm.largeTerrainFeatures.Clear();
+        foreach (Vector2 tile in farm.objects.Keys.Where(Near).ToArray())
+            farm.objects.Remove(tile);
+        foreach (Vector2 tile in farm.terrainFeatures.Keys.Where(Near).ToArray())
+            farm.terrainFeatures.Remove(tile);
+    }
+
+    /// <summary>Fill the tractor's whole area with something to work on.</summary>
+    private static void Prepare(string job)
+    {
+        Farm farm = Game1.getFarm();
         Point center = Game1.player.TilePoint;
         for (int x = center.X - 16; x <= center.X + 16; x++)
         {
             for (int y = center.Y - 16; y <= center.Y + 16; y++)
             {
                 var tile = new Vector2(x, y);
-                farm.objects.Remove(tile);
-                farm.terrainFeatures.Remove(tile);
                 switch (job)
                 {
                     case "stones": farm.objects[tile] = new SObject("450", 1) { MinutesUntilReady = 1 }; break;
@@ -298,8 +322,11 @@ public class TestDriver : Mod
         .Concat(Game1.getFarm().debris.Where(p => Count(p) > 0).Select(p => ((p.item ?? ItemRegistry.Create(p.itemId.Value)).Name, Count(p))))
         .GroupBy(p => p.Item1).ToDictionary(p => p.Key, p => p.Sum(c => c.Item2));
 
-    private static void SkipEvents()
+    /// <summary>Close anything that stops the tractor, like a message in the morning.</summary>
+    private void SkipEvents()
     {
+        if (Game1.CurrentEvent != null || Game1.activeClickableMenu != null)
+            this.Log($"skipped {Game1.CurrentEvent?.id} {Game1.activeClickableMenu}");
         if (Game1.CurrentEvent != null)
             Game1.CurrentEvent.skipEvent();
         if (Game1.activeClickableMenu != null)

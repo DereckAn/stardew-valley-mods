@@ -26,6 +26,8 @@ Three bigger kegs that process 10, 100 or 999 items at once, so you need fewer o
 
 Stops the freezes when [Tractor Mod](https://www.nexusmods.com/stardewvalley/mods/1401) harvests or waters a lot of land at once.
 
+<img src="smooth-tractor/harvest.png" width="640" alt="Blueberries flying from the whole field to the tractor">
+
 ## Install
 
 1. Install [SMAPI](https://smapi.io) 4.1.10 or later.

@@ -15,6 +15,9 @@ namespace SmoothTractor;
 /// <remarks>The game moves, collects and sends every dropped item on its own, which freezes it when there are thousands.</remarks>
 public class ModEntry : Mod
 {
+    /// <summary>The pictures of items that fly to the player, or null if they're turned off.</summary>
+    private static FlyingItems? Flying;
+
     private const string TractorId = "Pathoschild.TractorMod";
 
     /// <summary>The most splashes and chips to show for one tractor action. They're only decoration, but each one is sent to the other players.</summary>
@@ -48,6 +51,17 @@ public class ModEntry : Mod
             harmony.UnpatchAll(harmony.Id);
             this.Monitor.Log($"This mod doesn't work with this version of the game or Tractor Mod. The tractor works like without this mod.\n{ex}", LogLevel.Error);
             return;
+        }
+        if (helper.ReadConfig<ModConfig>().FlyingItems)
+        {
+            Flying = new FlyingItems();
+            helper.Events.GameLoop.UpdateTicked += (_, _) => Flying.Update();
+            helper.Events.Display.RenderedWorld += (_, e) => Flying.Draw(e.SpriteBatch);
+            helper.Events.Player.Warped += (_, e) =>
+            {
+                if (e.IsLocalPlayer)
+                    Flying.Clear();
+            };
         }
         helper.Events.GameLoop.UpdateTicked += (_, _) => DropCaught();
     }
@@ -105,7 +119,7 @@ public class ModEntry : Mod
     }
 
     /// <summary>Add an item to one that was just dropped. The rest is stacked later, but this saves the time to create each drop.</summary>
-    private static bool BeforeItem(Item __0, ref Debris __result)
+    private static bool BeforeItem(Item __0, Vector2 __1, ref Debris __result)
     {
         if (Catching == null || Lists.Count < 2 || __0 == null) // the first ones, so a small area looks like without the mod
             return true;
@@ -114,6 +128,7 @@ public class ModEntry : Mod
             if (CanStack(drop) && drop.item is { } item && item.canStackWith(__0) && item.Stack + __0.Stack <= item.maximumStackSize())
             {
                 item.Stack += __0.Stack;
+                Flying?.Add(__0, __1);
                 __result = drop;
                 return false;
             }
@@ -135,7 +150,9 @@ public class ModEntry : Mod
         Caught.Clear();
         foreach (var group in groups)
         {
-            foreach (Debris drop in Stack(group.ToList()))
+            var drops = Stack(group.ToList());
+            Flying?.Launch();
+            foreach (Debris drop in drops)
                 group.Key.debris.Add(drop);
         }
     }
@@ -165,6 +182,7 @@ public class ModEntry : Mod
 
             // a drop without an item has one per chunk, and creates it when it's picked up
             Item item = drop.item ?? ItemRegistry.Create(drop.itemId.Value, drop.Chunks.Count, drop.itemQuality);
+            Flying?.Add(item, drop.Chunks.Count > 0 ? drop.Chunks[0].position.Value : Game1.player.getStandingPosition());
             int index = piles.FindIndex(p => p.canStackWith(item));
             if (index >= 0)
             {
@@ -198,4 +216,10 @@ public class ModEntry : Mod
         drop.debrisType.Value is Debris.DebrisType.OBJECT or Debris.DebrisType.RESOURCE
         && !drop.isEssentialItem()
         && (drop.item != null ? drop.item.maximumStackSize() > 1 : !string.IsNullOrEmpty(drop.itemId.Value) && drop.itemId.Value != "(O)102" && drop.Chunks.Count > 0);
+}
+
+public class ModConfig
+{
+    /// <summary>Whether to show items flying to the player. They're only pictures.</summary>
+    public bool FlyingItems { get; set; } = true;
 }
