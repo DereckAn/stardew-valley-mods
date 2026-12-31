@@ -19,7 +19,7 @@ One action on a 33×33 field, in co-op through Steam:
 | Harvesting blueberries, other player* | 0.6 s freeze | 0.05 s |
 | Harvesting blueberries, driver | 0.3 s | 0.15 s |
 
-\* Measured with [Big Farm Join](https://github.com/DereckAn/stardew-valley-mods/pull/22), which keeps the connection open.
+\* Measured with [Big Farm Join](../big-farm-join/), which keeps the connection open.
 
 ## Use
 

@@ -1,6 +1,6 @@
 # Stardew Valley mods
 
-Four mods for Stardew Valley 1.6.15 on computers, tested on a Mac. Each one works on its own.
+Five mods for Stardew Valley 1.6.15 on computers, tested on a Mac. Each one works on its own.
 
 ## [Greenhouse Colors](greenhouse-colors/)
 
@@ -21,6 +21,12 @@ Choose what each mini shipping bin sells when it's connected to
 Three bigger kegs that process 10, 100 or 999 items at once, so you need fewer of them.
 
 <img src="mega-kegs/kegs.png" width="440" alt="A normal keg next to the three bigger ones">
+
+## [Big Farm Join](big-farm-join/)
+
+Lets friends join very large farms through Steam, instead of being disconnected right away.
+
+<img src="big-farm-join/progress.png" width="440" alt="The joining screen, with how much of the farm has loaded">
 
 ## [Smooth Tractor](smooth-tractor/)
 
@@ -47,6 +53,7 @@ You don't need to install .NET or build anything.
 | Greenhouse Colors | Every player, to see the colors | Yes |
 | Automate Item Filter | The host, and anyone who edits rules | Yes |
 | Mega Kegs | Every player ([important](mega-kegs/#use)) | Yes |
+| Big Farm Join | The host and the friend who joins | On one computer, not yet over the internet |
 | Smooth Tractor | Everyone who drives a tractor | On one computer, not yet over the internet |
 
 ## For developers

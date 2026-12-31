@@ -1,0 +1,10 @@
+{
+  "Name": "Big Farm Join",
+  "Author": "DereckAn",
+  "Version": "0.1.0",
+  "Description": "Lets friends join very large farms through Steam.",
+  "UniqueID": "DereckAn.BigFarmJoin",
+  "EntryDll": "BigFarmJoin.dll",
+  "MinimumApiVersion": "4.1.10",
+  "UpdateKeys": []
+}
