@@ -1,2 +1,5 @@
 .DS_Store
 dist/
+
+# Dependencies
+node_modules/
